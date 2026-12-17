@@ -4,491 +4,62 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
+<meta name="description" content="통영시볼링협회 통합 홈페이지 · 대회 접수 · 명단 · 실시간 순위 · 협회 게시판">
+<meta name="theme-color" content="#0f6fb8">
 <link rel="icon" href="data:,">
-<title>통영시볼링협회</title>
+<title>통영시볼링협회 · 통합 CMS</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{
-  --blue:#1b7fe0;--blue-dark:#0a5da8;--ink:#191f28;--sub:#6b7684;--faint:#8b95a1;
-  --bg:#f2f4f6;--card:#fff;--line:#e5e8eb;--red:#f04452;
-  --bottom-pad:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
-}
-html{background:#dfe7ee}
-body{margin:0;font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:#dfe7ee;word-break:keep-all}
-button{font:inherit;border:0;background:none;cursor:pointer;color:inherit;padding:0}
-.app{max-width:560px;margin:0 auto;background:var(--bg);min-height:100dvh;position:relative;box-shadow:0 0 40px rgba(10,60,110,.14)}
-@media(max-width:560px){.app{box-shadow:none}}
-
-/* header */
-.header{background:linear-gradient(135deg,#084f8f 0%,#0f6fb8 55%,#1e90e6 100%);color:#fff;padding:20px 20px 16px}
-.header-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.header h1{margin:0;font-size:25px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
-.header .tagline{margin:4px 0 0;font-size:13.5px;color:rgba(255,255,255,.85);font-weight:500}
-.pill-btn{background:#fff;color:var(--blue);font-weight:700;font-size:14px;border-radius:999px;padding:9px 18px;min-height:44px;flex:none}
-.pill-btn:active{transform:scale(.97)}
-.hero-card{background:#fff;color:var(--ink);border-radius:18px;padding:15px 16px;margin-top:15px;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left}
-.hero-card .t{font-size:clamp(15px,4vw,17.5px);font-weight:800;letter-spacing:-.03em;line-height:1.3;white-space:nowrap}
-.hero-card .s{font-size:clamp(12.5px,3.5vw,14px);color:var(--sub);margin-top:4px;font-weight:500;white-space:nowrap}
-.badge{flex:none;font-size:12.5px;font-weight:700;border-radius:999px;padding:6px 11px;background:#e8f3fe;color:var(--blue);white-space:nowrap}
-.badge.amber{background:#fef3d8;color:#b7791f}
-.badge.live{background:#ffe9eb;color:var(--red);font-size:12px;letter-spacing:.04em}
-
-/* body */
-.main{padding:14px 16px calc(104px + var(--bottom-pad))}
-.screen{display:none}
-.screen.on{display:block;animation:fade .18s ease}
-@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.screen.on{animation:none}}
-.card{background:var(--card);border-radius:18px;padding:16px 18px}
-.section-head{display:flex;align-items:baseline;justify-content:space-between;margin:22px 2px 10px}
-.section-head:first-child{margin-top:8px}
-.section-head h2{margin:0;font-size:18px;font-weight:800;letter-spacing:-.02em}
-.section-head .side{font-size:13.5px;font-weight:700;color:var(--blue)}
-.section-head .side.live{color:var(--red);letter-spacing:.05em}
-
-/* notice */
-.notice{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left}
-.notice .badge{margin-top:1px}
-.notice .t{font-size:16px;font-weight:800;letter-spacing:-.01em}
-.notice .s{font-size:13.5px;color:var(--sub);margin-top:3px;font-weight:500}
-
-/* progress */
-.prog-row{padding:7px 0}
-.prog-row:first-child{padding-top:0}.prog-row:last-child{padding-bottom:4px}
-.prog-label{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;font-weight:700}
-.prog-label .num{color:var(--blue);font-weight:800}
-.bar{height:8px;border-radius:99px;background:#e5e8eb;margin-top:7px;overflow:hidden}
-.bar i{display:block;height:100%;border-radius:99px;background:var(--blue);width:0;transition:width .7s ease}
-@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
-
-/* quick links */
-.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.quick button{background:#fff;border-radius:18px;padding:15px 6px 13px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13.5px;font-weight:700;line-height:1.25;min-height:44px;white-space:nowrap}
-.quick button:active{transform:scale(.97);background:#f7fafd}
-.ball{width:46px;height:46px;border-radius:50%;position:relative;flex:none;box-shadow:inset -6px -8px 14px rgba(0,0,0,.18),inset 5px 6px 10px rgba(255,255,255,.28)}
-.ball i{position:absolute;width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.92)}
-.ball i:nth-child(1){left:15px;top:11px}.ball i:nth-child(2){left:26px;top:17px}.ball i:nth-child(3){left:18px;top:24px}
-
-/* ranking */
-.rank-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
-.rank-row:first-child{padding-top:2px}.rank-row:last-child{border-bottom:0;padding-bottom:2px}
-.medal{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:16px;font-weight:800;flex:none}
-.medal.g{background:#f7b500}.medal.s{background:#b6bfc9}.medal.b{background:#cd7f4d}
-.rank-row .name{font-size:16.5px;font-weight:800;flex:1}
-.rank-row .score{font-size:16.5px;font-weight:800;color:var(--blue)}
-
-/* board teaser */
-.board-teaser{width:100%;text-align:left}
-.board-teaser .row{display:flex;gap:12px;align-items:baseline}
-.board-teaser .cat{color:var(--blue);font-weight:800;font-size:14.5px;flex:none}
-.board-teaser .t{font-size:15px;font-weight:600}
-.board-teaser .s{font-size:13px;color:var(--faint);margin-top:5px;font-weight:500}
-
-/* chips */
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
-.chips button{background:#fff;color:var(--sub);font-weight:700;font-size:14px;border-radius:999px;padding:9px 14px;min-height:44px}
-.chips button.on{background:var(--blue);color:#fff}
-
-/* list rows (roster/board) */
-.list-card{padding:4px 18px}
-.list-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
-.list-row:last-child{border-bottom:0}
-.list-row .grow{flex:1;min-width:0}
-.list-row .t{font-size:15.5px;font-weight:800;letter-spacing:-.01em}
-.list-row .s{font-size:13px;color:var(--sub);margin-top:3px;font-weight:500}
-.list-row .chev{color:#c3cad2;font-size:20px;font-weight:700;flex:none}
-.lock-tag{font-size:12.5px;font-weight:700;border-radius:999px;padding:5px 11px;background:#ffe9eb;color:var(--red);flex:none}
-.lock-tag.open{background:#e6f7ee;color:#0a9d58}
-
-/* admin */
-.profile{display:flex;align-items:center;gap:14px}
-.avatar{width:46px;height:46px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:18px;font-weight:800;flex:none}
-.profile .t{font-size:17px;font-weight:800}
-.profile .s{font-size:13.5px;color:var(--sub);margin-top:3px;font-weight:500}
-.stats{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;padding:16px 8px}
-.stats>div+div{border-left:1px solid var(--line)}
-.stats .k{font-size:13.5px;color:var(--sub);font-weight:600}
-.stats .v{font-size:20px;font-weight:800;margin-top:5px;letter-spacing:-.01em}
-.menu-list{display:flex;flex-direction:column;gap:12px}
-.menu-item{background:#fff;border-radius:18px;padding:14px 18px;display:flex;align-items:center;gap:13px;width:100%;text-align:left;min-height:44px}
-.menu-item:active{background:#f7fafd}
-.menu-ico{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:800;flex:none}
-.menu-item .grow{flex:1;min-width:0}
-.menu-item .t{font-size:16.5px;font-weight:800;letter-spacing:-.01em}
-.menu-item .s{font-size:13.5px;color:var(--sub);margin-top:2px;font-weight:500}
-.menu-item .chev{color:#c3cad2;font-size:22px;font-weight:700}
-.switch{width:58px;height:34px;border-radius:999px;background:#d1d6db;position:relative;flex:none;transition:background .2s;min-height:44px;background-clip:content-box;padding:5px 0}
-.switch::after{content:"";position:absolute;top:8px;left:4px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:left .2s}
-.switch.on{background-color:var(--red)}
-.switch.on::after{left:26px}
-
-/* bottom nav */
-.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(560px,100%);background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:10px 6px calc(10px + var(--bottom-pad));z-index:20}
-.bottom-nav button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:700;color:#8b95a1;min-height:52px;justify-content:center}
-.bottom-nav .dot{width:21px;height:21px;border-radius:50%;background:#9aa5b1;position:relative}
-.bottom-nav .dot i{position:absolute;width:4.5px;height:4.5px;border-radius:50%;background:rgba(255,255,255,.9)}
-.bottom-nav .dot i:nth-child(1){left:7px;top:5px}.bottom-nav .dot i:nth-child(2){left:12px;top:8px}.bottom-nav .dot i:nth-child(3){left:8px;top:11px}
-.bottom-nav button.on{color:var(--blue)}
-.bottom-nav button.on .dot{background:var(--blue)}
-
-/* toast */
-.toast{position:fixed;left:50%;bottom:calc(104px + var(--bottom-pad));transform:translate(-50%,16px);background:rgba(25,31,40,.92);color:#fff;font-size:14px;font-weight:600;border-radius:14px;padding:12px 18px;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:88vw;text-align:center}
-.toast.show{opacity:1;transform:translate(-50%,0)}
-</style>
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<div class="app">
+<div class="app" id="app" data-view="public">
 
-  <!-- ===== 홈 ===== -->
-  <section class="screen on" id="screen-home" aria-label="홈">
-    <header class="header">
-      <div class="header-top">
-        <div>
-          <h1>통영시볼링협회</h1>
-          <p class="tagline">협회 대회 접수 · 명단 · 실시간 순위</p>
+  <!-- 데이터 연결 상태 배지 (미리보기 / 연결됨) -->
+  <div class="mode-strip" id="modeStrip" hidden>
+    <span class="dot" aria-hidden="true"></span>
+    <span id="modeStripText">테스트 미리보기 모드 · SQL 적용 대기</span>
+  </div>
+
+  <!-- 헤더 -->
+  <header class="header" id="siteHeader">
+    <div class="header-top">
+      <div class="brand">
+        <button type="button" class="pill-btn ghost" id="backBtn" aria-label="뒤로" hidden style="padding:0;width:36px;min-height:36px;justify-content:center;font-size:16px">←</button>
+        <span class="brand-logo" id="brandLogo" aria-hidden="true">🎳</span>
+        <div style="min-width:0">
+          <h1 id="siteTitle">통영시볼링협회</h1>
+          <p class="tagline" id="siteSubtitle">협회 대회 접수 · 명단 · 실시간 순위</p>
         </div>
-        <button class="pill-btn" data-go="menu">로그인</button>
       </div>
-      <button class="hero-card" data-go="roster">
-        <span>
-          <span class="t">2026 통영시협회장배 볼링대회</span>
-          <span class="s" style="display:block">12월 20일 09:30 · 진우볼링장</span>
-        </span>
-        <span class="badge">접수중</span>
-      </button>
-    </header>
-    <div class="main">
-      <button class="card notice" data-go="board">
-        <span class="badge amber">공지</span>
-        <span>
-          <span class="t">추가접수 마감 안내</span>
-          <span class="s" style="display:block">12월 15일 18:00까지 · 조별 선발 후 확정</span>
-        </span>
-      </button>
-
-      <div class="section-head"><h2>접수 현황</h2><span class="side">실시간</span></div>
-      <div class="card" id="progressCard"></div>
-
-      <div class="section-head"><h2>바로가기</h2></div>
-      <div class="quick" id="quickGrid"></div>
-
-      <div class="section-head"><h2>실시간 순위</h2><span class="side live">LIVE</span></div>
-      <div class="card" id="homeRank"></div>
-
-      <div style="height:16px"></div>
-      <button class="card board-teaser" data-go="board">
-        <span class="row"><span class="cat">게시판</span><span class="t">대회 요강 및 레인 배정 안내</span></span>
-        <span class="s" style="display:block">상주임원 · 방금 전</span>
-      </button>
+      <button type="button" class="pill-btn" id="authBtn">로그인</button>
     </div>
-  </section>
+    <nav class="pc-nav" id="pcNav" aria-label="주 메뉴"></nav>
+  </header>
 
-  <!-- ===== 명단 ===== -->
-  <section class="screen" id="screen-roster" aria-label="명단">
-    <header class="header">
-      <div class="header-top">
-        <div>
-          <h1>통영시볼링협회</h1>
-          <p class="tagline">참가 명단</p>
-        </div>
-        <button class="pill-btn" data-go="menu">로그인</button>
-      </div>
-      <div class="hero-card" style="cursor:default">
-        <span>
-          <span class="t">2026 통영시협회장배 볼링대회</span>
-          <span class="s" style="display:block">12월 20일 09:30 · 진우볼링장</span>
-        </span>
-        <span class="badge">접수중</span>
-      </div>
-    </header>
-    <div class="main">
-      <div class="section-head"><h2>종목별 명단</h2><span class="side">실시간</span></div>
-      <div class="chips" id="rosterChips"></div>
-      <div class="card list-card" id="rosterList"></div>
-      <div class="section-head"><h2>접수 현황</h2></div>
-      <div class="card" id="rosterProgress"></div>
-    </div>
-  </section>
+  <!-- 관리자 탭 -->
+  <nav class="admin-tabs" id="adminTabs" aria-label="관리자 메뉴" hidden></nav>
 
-  <!-- ===== 순위 ===== -->
-  <section class="screen" id="screen-rank" aria-label="순위">
-    <header class="header">
-      <div class="header-top">
-        <div>
-          <h1>통영시볼링협회</h1>
-          <p class="tagline">실시간 순위 · 스코어보드</p>
-        </div>
-        <button class="pill-btn" data-go="menu">로그인</button>
-      </div>
-      <div class="hero-card" style="cursor:default">
-        <span>
-          <span class="t">2026 통영시협회장배 볼링대회</span>
-          <span class="s" style="display:block">점수 입력 즉시 순위가 바뀝니다</span>
-        </span>
-        <span class="badge live">LIVE</span>
-      </div>
-    </header>
-    <div class="main">
-      <div class="section-head"><h2>실시간 순위</h2><span class="side live">LIVE</span></div>
-      <div class="chips" id="rankChips"></div>
-      <div class="card" id="rankList"></div>
-    </div>
-  </section>
+  <!-- 화면 본문 -->
+  <main class="main" id="main" role="main"></main>
 
-  <!-- ===== 게시판 ===== -->
-  <section class="screen" id="screen-board" aria-label="게시판">
-    <header class="header">
-      <div class="header-top">
-        <div>
-          <h1>통영시볼링협회</h1>
-          <p class="tagline">협회 게시판</p>
-        </div>
-        <button class="pill-btn" data-go="menu">로그인</button>
-      </div>
-      <div class="hero-card" style="cursor:default">
-        <span>
-          <span class="t">공지 · 대회 요강</span>
-          <span class="s" style="display:block">협회 안내를 여기서 확인하세요</span>
-        </span>
-        <span class="badge">게시판</span>
-      </div>
-    </header>
-    <div class="main">
-      <div class="section-head"><h2>최신 글</h2></div>
-      <div class="card list-card" id="boardList"></div>
-    </div>
-  </section>
+  <!-- 하단 내비게이션 -->
+  <nav class="bottom-nav" id="bottomNav" aria-label="하단 메뉴"></nav>
 
-  <!-- ===== 메뉴 (관리자) ===== -->
-  <section class="screen" id="screen-menu" aria-label="관리자 메뉴">
-    <header class="header">
-      <div class="header-top">
-        <div>
-          <h1>통영시볼링협회</h1>
-          <p class="tagline">관리자 메뉴</p>
-        </div>
-        <button class="pill-btn" data-toast="관리자 계정으로 로그인된 상태입니다">관리자</button>
-      </div>
-      <div class="hero-card profile" style="cursor:default">
-        <span class="avatar" aria-hidden="true">이</span>
-        <span style="flex:1;min-width:0">
-          <span class="t">이형용 · 상주임원</span>
-          <span class="s" style="display:block">2026 통영시협회장배 볼링대회</span>
-        </span>
-        <span class="badge">운영중</span>
-      </div>
-    </header>
-    <div class="main">
-      <div class="section-head"><h2>대회 상태</h2><span class="side">실시간</span></div>
-      <div class="card stats">
-        <div><div class="k">접수</div><div class="v">83팀</div></div>
-        <div><div class="k">명단 잠금</div><div class="v" id="lockStat">3 / 4조</div></div>
-        <div><div class="k">접속 중</div><div class="v">12명</div></div>
-      </div>
-
-      <div class="section-head"><h2>관리 메뉴</h2></div>
-      <div class="menu-list" id="adminMenu"></div>
-    </div>
-  </section>
-
-  <nav class="bottom-nav" aria-label="하단 메뉴" id="bottomNav"></nav>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script>
-var EVENTS = [
-  {name:"3인조 1·2조", cur:24, max:24, unit:"팀", locked:true},
-  {name:"3인조 3조",   cur:12, max:12, unit:"팀", locked:true},
-  {name:"2인조 스카치", cur:35, max:36, unit:"팀", locked:true},
-  {name:"혼성 나인핀",  cur:83, max:96, unit:"명", locked:false, hideMax:true}
-];
-var RANKS = [
-  {rank:1, name:"임팩트", score:"1,248점", cls:"g"},
-  {rank:2, name:"예스",   score:"1,196점", cls:"s"},
-  {rank:3, name:"볼매",   score:"1,152점", cls:"b"}
-];
-var QUICK = [
-  {label:"대회 공지",   color:"#2f7de1", go:"board"},
-  {label:"대회 접수",   color:"#00a98f", go:"roster"},
-  {label:"참가 명단",   color:"#f59e0b", go:"roster"},
-  {label:"실시간 순위", color:"#f04452", go:"rank"},
-  {label:"스코어보드",  color:"#7c5ce0", go:"rank"},
-  {label:"협회 게시판", color:"#34a853", go:"board"}
-];
-var POSTS = [
-  {cat:"공지",   amber:true,  title:"추가접수 마감 안내",        sub:"12월 15일 18:00까지 · 조별 선발 후 확정", meta:"상주임원 · 방금 전"},
-  {cat:"게시판", amber:false, title:"대회 요강 및 레인 배정 안내", sub:"종목 · 조 · 게임 수와 레인 배정을 확인하세요", meta:"상주임원 · 방금 전"},
-  {cat:"게시판", amber:false, title:"2026 통영시협회장배 볼링대회 안내", sub:"12월 20일 09:30 · 진우볼링장", meta:"협회 · 대회 안내"}
-];
-var ADMIN = [
-  {icon:"대", bg:"#e8f3fe", fg:"#1b7fe0", title:"대회설정",   sub:"대회명 · 종목 · 조 · 게임 수"},
-  {icon:"명", bg:"#ffe9eb", fg:"#f04452", title:"명단 잠금",  sub:"조별로 수정 막기 · 풀기", toggle:true},
-  {icon:"권", bg:"#f0eaff", fg:"#7c3aed", title:"권한 관리",  sub:"클럽장 · 상주임원 지정"},
-  {icon:"공", bg:"#fef3d8", fg:"#d97706", title:"공지 관리",  sub:"공지 쓰기 · 포스터 교체"},
-  {icon:"실", bg:"#e0f5ef", fg:"#00a98f", title:"실시간 점수", sub:"점수 입력 · 순위 확인", live:true, go:"rank"},
-  {icon:"출", bg:"#e0f2f7", fg:"#0891b2", title:"출력 PDF",   sub:"명단 · 순위 · 조편성 인쇄"},
-  {icon:"로", bg:"#eceff2", fg:"#6b7684", title:"로그",       sub:"누가 접속 · 수정했는지"},
-  {icon:"백", bg:"#e6f7ee", fg:"#0a9d58", title:"백업",       sub:"전체 데이터 내려받기 · 복원"}
-];
-var NAV = [
-  {id:"home", label:"홈"}, {id:"roster", label:"명단"}, {id:"rank", label:"순위"},
-  {id:"board", label:"게시판"}, {id:"menu", label:"메뉴"}
-];
+<!-- 바텀시트 -->
+<div class="sheet-root" id="sheetRoot" hidden></div>
 
-function el(html){var d=document.createElement("div");d.innerHTML=html;return d.firstElementChild;}
+<noscript>
+  <div style="padding:24px;text-align:center;font-family:sans-serif">이 홈페이지는 자바스크립트가 필요합니다. 브라우저 설정에서 자바스크립트를 켜 주세요.</div>
+</noscript>
 
-function progressHTML(){
-  return EVENTS.map(function(e){
-    var pct = Math.round(e.cur/e.max*100);
-    var num = e.hideMax ? e.cur+e.unit : e.cur+" / "+e.max+e.unit;
-    return '<div class="prog-row"><div class="prog-label"><span>'+e.name+'</span><span class="num">'+num+'</span></div>'+
-           '<div class="bar"><i data-pct="'+pct+'"></i></div></div>';
-  }).join("");
-}
-document.getElementById("progressCard").innerHTML = progressHTML();
-document.getElementById("rosterProgress").innerHTML = progressHTML();
-
-function rankHTML(){
-  return RANKS.map(function(r){
-    return '<div class="rank-row"><span class="medal '+r.cls+'">'+r.rank+'</span>'+
-           '<span class="name">'+r.name+'</span><span class="score">'+r.score+'</span></div>';
-  }).join("");
-}
-document.getElementById("homeRank").innerHTML = rankHTML();
-document.getElementById("rankList").innerHTML = rankHTML();
-
-var quickGrid = document.getElementById("quickGrid");
-QUICK.forEach(function(q){
-  var b = el('<button type="button"><span class="ball" style="background:'+q.color+'"><i></i><i></i><i></i></span><span>'+q.label+'</span></button>');
-  b.addEventListener("click", function(){ show(q.go); });
-  quickGrid.appendChild(b);
-});
-
-/* roster */
-var rosterSel = 0;
-function renderRoster(){
-  var chips = document.getElementById("rosterChips");
-  chips.innerHTML = "";
-  EVENTS.forEach(function(e,i){
-    var b = el('<button type="button" class="'+(i===rosterSel?"on":"")+'">'+e.name+'</button>');
-    b.addEventListener("click", function(){ rosterSel=i; renderRoster(); });
-    chips.appendChild(b);
-  });
-  var e = EVENTS[rosterSel];
-  var num = e.hideMax ? e.cur+"명 접수" : e.cur+" / "+e.max+"팀 접수";
-  document.getElementById("rosterList").innerHTML =
-    '<button type="button" class="list-row" data-toast="'+e.name+' 명단은 대회 운영 화면에서 확인합니다">'+
-      '<span class="grow"><span class="t">'+e.name+'</span>'+
-      '<span class="s" style="display:block">'+num+'</span></span>'+
-      '<span class="lock-tag '+(e.locked?"":"open")+'">'+(e.locked?"잠금":"수정 가능")+'</span>'+
-      '<span class="chev">›</span></button>';
-  bindToasts(document.getElementById("rosterList"));
-}
-renderRoster();
-
-/* rank chips */
-var rankSel = 0;
-function renderRankChips(){
-  var chips = document.getElementById("rankChips");
-  chips.innerHTML = "";
-  EVENTS.forEach(function(e,i){
-    var b = el('<button type="button" class="'+(i===rankSel?"on":"")+'">'+e.name+'</button>');
-    b.addEventListener("click", function(){
-      rankSel=i; renderRankChips();
-      if(i!==0) toast(e.name+" 순위는 점수 입력 후 표시됩니다");
-    });
-    chips.appendChild(b);
-  });
-}
-renderRankChips();
-
-/* board */
-var boardList = document.getElementById("boardList");
-POSTS.forEach(function(p){
-  var b = el('<button type="button" class="list-row">'+
-    '<span class="badge '+(p.amber?"amber":"")+'">'+p.cat+'</span>'+
-    '<span class="grow"><span class="t">'+p.title+'</span>'+
-    '<span class="s" style="display:block">'+p.sub+'</span>'+
-    '<span class="s" style="display:block;color:var(--faint)">'+p.meta+'</span></span>'+
-    '<span class="chev">›</span></button>');
-  b.addEventListener("click", function(){ toast(p.title); });
-  boardList.appendChild(b);
-});
-
-/* admin menu */
-var lockOn = true;
-var adminMenu = document.getElementById("adminMenu");
-ADMIN.forEach(function(m){
-  var right = m.toggle
-    ? '<span class="switch on" role="switch" aria-checked="true" aria-label="명단 잠금"></span>'
-    : (m.live ? '<span class="badge live">LIVE</span>' : '<span class="chev">›</span>');
-  var b = el('<button type="button" class="menu-item">'+
-    '<span class="menu-ico" style="background:'+m.bg+';color:'+m.fg+'">'+m.icon+'</span>'+
-    '<span class="grow"><span class="t">'+m.title+'</span>'+
-    '<span class="s" style="display:block">'+m.sub+'</span></span>'+right+'</button>');
-  b.addEventListener("click", function(){
-    if(m.toggle){
-      lockOn = !lockOn;
-      var sw = b.querySelector(".switch");
-      sw.classList.toggle("on", lockOn);
-      sw.setAttribute("aria-checked", lockOn ? "true" : "false");
-      document.getElementById("lockStat").textContent = lockOn ? "3 / 4조" : "0 / 4조";
-      toast(lockOn ? "명단을 잠갔습니다. 수정이 막힙니다" : "명단 잠금을 풀었습니다");
-    } else if(m.go){
-      show(m.go);
-    } else {
-      toast(m.title+" · "+m.sub);
-    }
-  });
-  adminMenu.appendChild(b);
-});
-
-/* navigation */
-var nav = document.getElementById("bottomNav");
-NAV.forEach(function(n){
-  var b = el('<button type="button" data-nav="'+n.id+'"><span class="dot"><i></i><i></i><i></i></span>'+n.label+'</button>');
-  b.addEventListener("click", function(){ show(n.id); });
-  nav.appendChild(b);
-});
-function show(id){
-  NAV.forEach(function(n){
-    document.getElementById("screen-"+n.id).classList.toggle("on", n.id===id);
-  });
-  nav.querySelectorAll("button").forEach(function(b){
-    b.classList.toggle("on", b.getAttribute("data-nav")===id);
-  });
-  window.scrollTo(0,0);
-  animateBars();
-}
-function animateBars(){
-  requestAnimationFrame(function(){
-    document.querySelectorAll(".bar i").forEach(function(i){
-      i.style.width = i.getAttribute("data-pct")+"%";
-    });
-  });
-}
-document.querySelectorAll("[data-go]").forEach(function(b){
-  b.addEventListener("click", function(){ show(b.getAttribute("data-go")); });
-});
-
-/* toast */
-var toastTimer = null;
-function toast(msg){
-  var t = document.getElementById("toast");
-  t.textContent = msg;
-  t.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2200);
-}
-function bindToasts(root){
-  root.querySelectorAll("[data-toast]").forEach(function(b){
-    b.addEventListener("click", function(){ toast(b.getAttribute("data-toast")); });
-  });
-}
-bindToasts(document);
-
-show("home");
-</script>
+<script src="js/supabase-client.js"></script>
+<script src="js/cms-menus.js"></script>
+<script src="js/cms-perms.js"></script>
+<script src="js/cms-boards.js"></script>
+<script src="js/cms-home.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
