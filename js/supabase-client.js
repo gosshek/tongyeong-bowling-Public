@@ -10,10 +10,12 @@
   'use strict';
 
   var CONFIG = {
+    // 12/20까지 진우볼링(Gosshek)과 완전 분리 · 12/21 통합 시 false로 전환
+    STANDALONE_PREVIEW: true,
     SUPABASE_URL: 'https://xcfeppwchecuoemxngkv.supabase.co',
     SUPABASE_ANON_KEY: 'sb_publishable_rvyqDlExZgnxvEyNJm1X9w_AYrB2dpC',
     STORAGE_BUCKET: 'cms-files',
-    PREVIEW_KEY: 'tyba_cms_preview_v1',
+    PREVIEW_KEY: 'tyba_cms_preview_v2',
     SESSION_KEY: 'tyba_cms_session_v1',
     PREVIEW_ADMIN_KEY: 'tyba_cms_preview_admin_v1',
     PERM_KEYS: ['menu_access', 'board_read', 'post_write', 'post_edit', 'post_delete',
@@ -233,7 +235,7 @@
         updated_at: iso(90000000)
       }],
       cms_home_blocks: [
-        { id: 'block-event', block_type: 'event_card', title: '대회 카드', sort_order: 1, is_visible: true, config: { title: '2026 통영시협회장배 볼링대회', sub: '12월 20일 09:30 · 진우볼링장', badge: '접수중', link: '#/tournament' } },
+        { id: 'block-event', block_type: 'event_card', title: '대회 카드', sort_order: 1, is_visible: true, config: { title: '2026 통영시협회장배 볼링대회', sub: '12월 20일 09:30 · 통영시 볼링장', badge: '접수중', link: '#/tournament' } },
         { id: 'block-notice', block_type: 'notice', title: '공지', sort_order: 2, is_visible: true, config: {} },
         { id: 'block-progress', block_type: 'progress', title: '접수 현황', sort_order: 3, is_visible: true, config: { note: '샘플 데이터', items: [ { name: '3인조 1·2조', cur: 24, max: 24, unit: '팀' }, { name: '3인조 3조', cur: 12, max: 12, unit: '팀' }, { name: '2인조 스카치', cur: 35, max: 36, unit: '팀' }, { name: '혼성 나인핀', cur: 83, max: 96, unit: '명', hideMax: true } ] } },
         { id: 'block-shortcuts', block_type: 'shortcuts', title: '바로가기', sort_order: 4, is_visible: true, config: {} },
@@ -241,7 +243,7 @@
         { id: 'block-feed', block_type: 'board_feed', title: '협회 게시판', sort_order: 6, is_visible: true, config: { board_id: 'board-general', limit: 2 } }
       ],
       cms_tournaments: [
-        { id: 'tourn-2026', title: '2026 통영시협회장배 볼링대회', season: '2026', event_date: '2026-12-20 09:30', venue: '진우볼링장', status: 'open', config_ref: 'https://gosshek.github.io/Gosshek/', created_at: iso(90000000) }
+        { id: 'tourn-2026', title: '2026 통영시협회장배 볼링대회', season: '2026', event_date: '2026-12-20 09:30', venue: '통영시 볼링장', status: 'open', config_ref: '', created_at: iso(90000000) }
       ],
       cms_audit_logs: [
         { id: 1, actor_id: null, actor_name: '시스템', action: 'backup_restore', target_type: 'cms', target_id: 'preview', detail: { note: '미리보기 기본 데이터가 준비되었습니다' }, created_at: iso(600000) }
@@ -450,6 +452,9 @@
 
   /* ---------------- 연결 확인 ---------------- */
   async function probe() {
+    if (CONFIG.STANDALONE_PREVIEW) {
+      state.mode = 'preview'; state.modeReason = 'standalone'; return;
+    }
     // cms_* 테이블 존재 여부를 읽기 요청 한 번으로 확인한다.
     try {
       var res = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/cms_menus?select=id&limit=1', {
