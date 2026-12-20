@@ -33,8 +33,9 @@
     var only = board.allowed_user_ids || [];
     if (C.perms.can('site_edit') || C.perms.can('member_manage')) return true;
     if (only.length) return !!(C.state.user && only.indexOf(C.state.user.id) > -1);
+    if ((board.read_roles || []).length) return C.auth.isLoggedIn() && roleAllowed(board.read_roles);
     if (board.is_public) return true;
-    return roleAllowed(board.read_roles) && C.auth.isLoggedIn();
+    return C.auth.isLoggedIn();
   }
   function canWrite(board) {
     if (!board) return false;
@@ -59,7 +60,6 @@
   async function loadPosts(boardId, opts) {
     opts = opts || {};
     var q = { eq: { board_id: boardId }, order: { col: 'created_at', asc: false } };
-    if (opts.search) q.search = { col: 'title', q: opts.search };
     var rows = [];
     try { rows = await C.db.select('cms_posts', q); }
     catch (e) { C.toast('게시글을 불러오지 못했어요'); return []; }
@@ -146,12 +146,15 @@
         return;
       }
       var countMap = {};
-      await Promise.all(posts.map(async function (p) { countMap[p.id] = await countComments(p.id); }));
+      try {
+        var cmts = await C.db.select('cms_comments', { in: { post_id: posts.map(function (p) { return p.id; }) } });
+        cmts.forEach(function (c) { countMap[c.post_id] = (countMap[c.post_id] || 0) + 1; });
+      } catch (e) { }
 
       if (board.board_type === 'gallery') {
         listBox.innerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' + posts.map(function (p) {
           var att = (p.attachments || [])[0];
-          var img = att && att.url ? '<img src="' + C.util.esc(att.url) + '" alt="">' : '<span style="font-size:30px">' + meta.icon + '</span>';
+          var img = att && att.url && /^https:\/\//.test(att.url) ? '<img loading="lazy" decoding="async" src="' + C.util.esc(att.url) + '" alt="">' : '<span style="font-size:30px">' + meta.icon + '</span>';
           return '<button type="button" class="card" data-post="' + C.util.esc(p.id) + '" style="padding:10px;text-align:left">' +
             '<span class="thumb" style="height:110px;margin:0">' + img + '</span>' +
             '<span style="display:block;font-size:14px;font-weight:800;margin-top:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
@@ -205,7 +208,7 @@
       '<div style="margin-top:16px;font-size:15px;line-height:1.75;white-space:pre-wrap;word-break:break-word">' + C.util.esc(post.content || '') + '</div>' +
       (atts.length ? '<div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px">' + atts.map(function (a) {
         var label = '📎 ' + C.util.esc(a.name || '첨부파일') + (a.size ? ' <span style="color:var(--faint);font-weight:500">(' + Math.round(a.size / 1024) + 'KB)</span>' : '');
-        return a.url
+        return a.url && /^https:\/\//.test(a.url)
           ? '<a href="' + C.util.esc(a.url) + '" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:center;font-size:13.5px;font-weight:700;color:var(--blue);padding:7px 0">' + label + '</a>'
           : '<div style="display:flex;gap:8px;align-items:center;font-size:13.5px;font-weight:700;color:var(--sub);padding:7px 0">' + label + ' <span class="tag">미리보기 · 업로드 안 됨</span></div>';
       }).join('') : '') + '</div>' +
@@ -266,6 +269,14 @@
     var login = C.util.qs('#cmtLogin', root);
     if (login) login.addEventListener('click', function () { C.app.openLogin(); });
     var send = C.util.qs('#cmtSend', root);
+    var cmtInput = C.util.qs('#cmtInput', root);
+    var cmtKey = 'cms-draft-comment-' + post.id;
+    if (cmtInput) {
+      try { cmtInput.value = localStorage.getItem(cmtKey) || ''; } catch (e) { }
+      cmtInput.addEventListener('input', function () {
+        try { if (cmtInput.value) localStorage.setItem(cmtKey, cmtInput.value); else localStorage.removeItem(cmtKey); } catch (e) { }
+      });
+    }
     if (send) send.addEventListener('click', async function () {
       var input = C.util.qs('#cmtInput', root);
       var text = input.value.trim();
@@ -279,6 +290,7 @@
           content: text
         });
         await C.audit('post_change', 'cms_comments', post.id, { action: 'comment' });
+        try { localStorage.removeItem(cmtKey); } catch (e) { }
         renderPost(root, post.id);
       } catch (e) { C.toast('댓글 등록 실패: ' + (e.message || '권한을 확인해 주세요')); send.disabled = false; }
     });
@@ -296,9 +308,16 @@
   function openPostSheet(board, post) {
     if (!board) { C.toast('게시판을 먼저 선택해 주세요'); return; }
     var editing = !!post;
-    var p = post ? C.util.clone(post) : { title: '', content: '', category: (board.categories || [])[0] || '', attachments: [] };
+    var draftKey = 'cms-draft-post-' + board.id;
+    var draft = null;
+    if (!editing) { try { draft = JSON.parse(localStorage.getItem(draftKey) || 'null'); } catch (e) { } }
+    var p = post ? C.util.clone(post) : (draft && (draft.title || draft.content)
+      ? { title: draft.title || '', content: draft.content || '', category: draft.category || (board.categories || [])[0] || '', attachments: [] }
+      : { title: '', content: '', category: (board.categories || [])[0] || '', attachments: [] });
     var atts = p.attachments || [];
     var body =
+      (C.state.mode === 'preview' ? '<div class="note amber">미리보기입니다. 등록해도 실제 게시판에 올라가지 않고 이 기기에만 남습니다.</div>' : '') +
+      (!editing && draft && (draft.title || draft.content) ? '<div class="note">임시저장한 글을 불러왔습니다. 그대로 이어서 쓰면 됩니다.</div>' : '') +
       (board.categories && board.categories.length ? '<div class="field"><label for="psCat">분류</label><select class="input" id="psCat">' +
         board.categories.map(function (c) { return '<option value="' + C.util.esc(c) + '"' + (c === p.category ? ' selected' : '') + '>' + C.util.esc(c) + '</option>'; }).join('') +
         '</select></div>' : '') +
@@ -326,10 +345,23 @@
     if (!root) return;
 
     function mount(bodyEl) {
+      if (!editing) {
+        var saveDraft = function () {
+          try {
+            var t = C.util.qs('#psTitle', bodyEl).value, c = C.util.qs('#psContent', bodyEl).value;
+            var cat = C.util.qs('#psCat', bodyEl);
+            if (t || c) localStorage.setItem(draftKey, JSON.stringify({ title: t, content: c, category: cat ? cat.value : '' }));
+            else localStorage.removeItem(draftKey);
+          } catch (e) { }
+        };
+        C.util.qs('#psTitle', bodyEl).addEventListener('input', saveDraft);
+        C.util.qs('#psContent', bodyEl).addEventListener('input', saveDraft);
+      }
       var attBox = C.util.qs('#psAtts', bodyEl);
       if (attBox) {
         C.util.qsa('[data-rmatt]', attBox).forEach(function (b) {
-          b.addEventListener('click', function () {
+          b.addEventListener('click', async function () {
+            if (!(await C.confirm({ title: '첨부 빼기', message: '이 첨부파일을 뺄까요? 저장하면 되돌릴 수 없습니다.', confirmText: '빼기', danger: true }))) return;
             atts.splice(Number(b.getAttribute('data-rmatt')), 1);
             mountAtts();
           });
@@ -341,7 +373,10 @@
           return '<div class="mini-row"><span style="flex:1;font-size:13px;font-weight:600">📎 ' + C.util.esc(a.name) + '</span><button type="button" class="text-btn danger" data-rmatt="' + i + '">빼기</button></div>';
         }).join('');
         C.util.qsa('[data-rmatt]', attBox).forEach(function (b) {
-          b.addEventListener('click', function () { atts.splice(Number(b.getAttribute('data-rmatt')), 1); mountAtts(); });
+          b.addEventListener('click', async function () {
+            if (!(await C.confirm({ title: '첨부 빼기', message: '이 첨부파일을 뺄까요? 저장하면 되돌릴 수 없습니다.', confirmText: '빼기', danger: true }))) return;
+            atts.splice(Number(b.getAttribute('data-rmatt')), 1); mountAtts();
+          });
         });
       }
       var pin = C.util.qs('#psPin', bodyEl);
@@ -386,8 +421,9 @@
             var row = await C.db.insert('cms_posts', payload);
             await C.audit('post_change', 'cms_posts', row && row.id, { action: 'create', title: title });
           }
+          if (!editing) { try { localStorage.removeItem(draftKey); } catch (e) { } }
           C.closeSheet();
-          C.toast(editing ? '게시글을 수정했어요' : '게시글을 등록했어요');
+          C.toast(editing ? '게시글을 수정했어요' : (C.state.mode === 'preview' ? '미리보기에만 등록했어요 (실제 게시 안 됨)' : '게시글을 등록했어요'));
           var curView = C.app.route && C.app.route.def.view;
           if (editing && curView === 'post') renderPost(document.getElementById('main'), p.id);
           else if (curView === 'adminPosts') C.app.refresh();
@@ -627,17 +663,18 @@
 
     async function draw() {
       var listBox = C.util.qs('#apList', root);
-      var posts = await loadPosts(board.id, { search: q });
-      // 관리자는 숨김 글도 본다
-      if (q === '') {
-        try {
-          var all = await C.db.select('cms_posts', { eq: { board_id: board.id }, order: { col: 'created_at', asc: false } });
-          posts = all.sort(function (a, b) {
-            if (!!a.is_pinned !== !!b.is_pinned) return a.is_pinned ? -1 : 1;
-            return new Date(b.created_at || 0) - new Date(a.created_at || 0);
-          });
-        } catch (e) { }
+      var posts = [];
+      try {
+        posts = await C.db.select('cms_posts', { eq: { board_id: board.id }, order: { col: 'created_at', asc: false } });
+      } catch (e) { }
+      if (q) {
+        var needle = q.toLowerCase();
+        posts = posts.filter(function (p) { return ((p.title || '') + ' ' + (p.content || '')).toLowerCase().indexOf(needle) > -1; });
       }
+      posts.sort(function (a, b) {
+        if (!!a.is_pinned !== !!b.is_pinned) return a.is_pinned ? -1 : 1;
+        return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+      });
       if (!posts.length) {
         listBox.innerHTML = '<div class="empty" style="background:transparent"><div class="e-ico">📄</div><div class="e-t">게시글이 없습니다</div></div>';
         return;
@@ -649,9 +686,9 @@
           (p.category ? ' <span class="tag">' + C.util.esc(p.category) + '</span>' : '') + '</div>' +
           '<div class="ms"><span>' + C.util.esc(p.author_name || '협회') + '</span><span>·</span><span>' + C.util.fmtDate(p.created_at) + '</span></div></div>' +
           '<div class="acts">' +
-          '<button class="icon-btn" data-pin="' + C.util.esc(p.id) + '" title="상단 고정">📌</button>' +
-          '<button class="icon-btn" data-hide="' + C.util.esc(p.id) + '" title="숨김">' + (p.is_hidden ? '🙈' : '👁') + '</button>' +
-          '<button class="icon-btn" data-open="' + C.util.esc(p.id) + '" title="열기">↗</button>' +
+          '<button class="icon-btn" data-pin="' + C.util.esc(p.id) + '" title="상단 고정" aria-label="상단 고정">📌</button>' +
+          '<button class="icon-btn" data-hide="' + C.util.esc(p.id) + '" title="숨김" aria-label="숨김">' + (p.is_hidden ? '🙈' : '👁') + '</button>' +
+          '<button class="icon-btn" data-open="' + C.util.esc(p.id) + '" title="열기" aria-label="열기">↗</button>' +
           '</div></div>';
       }).join('');
       C.util.qsa('[data-pin]', listBox).forEach(function (b) {

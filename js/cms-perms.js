@@ -26,8 +26,10 @@
 
   async function loadMembers() {
     var list = [];
-    try { list = await C.db.select('profiles', { order: { col: 'name', asc: true } }); }
+    try { list = await C.db.select('profiles', {}); }
     catch (e) { list = []; }
+    list.forEach(function (m) { m.name = m.display_name || m.name || ''; });
+    list.sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ko'); });
     return list;
   }
   async function loadUserPerms() {
@@ -140,6 +142,15 @@
           var userId = sel.getAttribute('data-role-select');
           var member = list.filter(function (m) { return String(m.id) === String(userId); })[0];
           var row = permRows.filter(function (p) { return String(p.user_id) === String(userId); })[0];
+          var prevRole = row ? row.cms_role : (C.CONFIG.ROLE_LEGACY_MAP[member && member.role] || 'member');
+          var isSelf = C.state.user && String(C.state.user.id) === String(userId);
+          var ok = await C.confirm({
+            title: '등급 변경',
+            message: (member ? member.name : '회원') + ' 님 등급을 ' + roleNameOf(prevRole) + ' → ' + roleNameOf(sel.value) + '(으)로 바꿀까요?' +
+              (isSelf ? ' 본인 등급을 낮추면 관리자 화면에 못 들어갈 수 있습니다.' : ''),
+            confirmText: '변경', danger: isSelf
+          });
+          if (!ok) { sel.value = prevRole; return; }
           try {
             await C.db.upsert('cms_user_permissions', {
               user_id: userId,
@@ -153,6 +164,7 @@
             C.toast('등급을 ' + roleNameOf(sel.value) + '(으)로 바꿨어요');
             if (C.state.user && String(C.state.user.id) === String(userId)) { await C.perms.reload(); }
           } catch (e) {
+            sel.value = prevRole;
             C.toast('저장 실패: ' + (e.message || '권한을 확인해 주세요'));
           }
         });
@@ -251,6 +263,7 @@
         C.util.qs('#rlSave', root).addEventListener('click', async function () {
           var name = C.util.qs('#rlName', bodyEl).value.trim();
           if (!name) { C.toast('등급 이름을 입력해 주세요'); return; }
+          var rlBtn = this; rlBtn.disabled = true;
           var key = 'custom_' + Date.now().toString(36);
           var emptyPerms = {};
           KEYS.forEach(function (k) { emptyPerms[k] = false; });
@@ -265,7 +278,7 @@
             C.closeSheet();
             C.app.refresh();
             C.toast('등급을 만들었어요. 표에서 권한을 체크해 주세요');
-          } catch (e) { C.toast('실패: ' + (e.message || '권한을 확인해 주세요')); }
+          } catch (e) { rlBtn.disabled = false; C.toast('실패: ' + (e.message || '권한을 확인해 주세요')); }
         });
       }
     });

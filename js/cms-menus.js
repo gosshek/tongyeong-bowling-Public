@@ -8,7 +8,7 @@
   'use strict';
   var C = window.CMS;
 
-  var LINK_LABELS = { home: '홈', board: '게시판', tournament: '대회', page: '페이지', url: '외부 링크' };
+  var LINK_LABELS = { home: '홈', board: '게시판', tournament: '대회', sangju: '상주대회', page: '페이지', url: '외부 링크' };
   var DEVICE_LABELS = { all: '전체', mobile: '모바일', pc: 'PC' };
   var ACCESS_LABELS = { public: '공개', member: '회원', roles: '등급 지정' };
   var ICONS = ['🏠', '🏆', '📢', '💬', '📸', '📁', '📋', '📝', '🏅', '📺', '🎳', '🥇', '🗓️', '📊',
@@ -42,6 +42,7 @@
   function targetLabel(m) {
     if (m.link_type === 'board') return boardTitle(m.target_id) || '게시판 미지정';
     if (m.link_type === 'tournament') return tournamentTitle(m.target_id) || '대회 전체';
+    if (m.link_type === 'sangju') return '2027 1분기 · 4분기 기록';
     if (m.link_type === 'url') return m.target_id || '링크 미지정';
     if (m.link_type === 'page') return m.target_id || '페이지';
     return LINK_LABELS[m.link_type] || m.link_type;
@@ -71,6 +72,7 @@
     return all().filter(function (m) {
       if (!m.is_visible) return false;
       if (!isAccessible(m)) return false;
+      if (!scope || scope === 'all') return true;
       var d = m.device_scope || 'all';
       return d === 'all' || d === scope;
     });
@@ -96,8 +98,8 @@
       '<div class="mgrow"><div class="mt">' + C.util.esc(m.title) + badgeFor(m) + '</div>' +
       '<div class="ms"><span>' + (LINK_LABELS[m.link_type] || m.link_type) + '</span><span>·</span><span>' + C.util.esc(targetLabel(m)) + '</span></div></div>' +
       '<div class="acts">' +
-      '<button type="button" class="icon-btn" data-move="up" aria-label="위로">▲</button>' +
-      '<button type="button" class="icon-btn" data-move="down" aria-label="아래로">▼</button>' +
+      '<button type="button" class="icon-btn move-btn" data-move="up" aria-label="위로">위로</button>' +
+      '<button type="button" class="icon-btn move-btn" data-move="down" aria-label="아래로">아래로</button>' +
       '<button type="button" class="icon-btn" data-edit aria-label="수정">✎</button>' +
       '<button type="button" class="icon-btn danger" data-del aria-label="삭제">🗑</button>' +
       '</div></div>' +
@@ -110,7 +112,7 @@
     root.innerHTML =
       '<div class="admin-head"><h2>동적 메뉴 관리</h2>' +
       '<button type="button" class="btn primary small" id="menuAdd">+ 메뉴 추가</button>' +
-      '<p class="desc">저장하면 홈페이지 헤더·하단 메뉴에 바로 반영됩니다. ⠿ 드래그 또는 ▲▼로 순서를 바꾸고, 상위 메뉴를 고르면 하위 메뉴가 됩니다.</p></div>' +
+      '<p class="desc">저장하면 홈페이지 헤더·하단 메뉴에 바로 반영됩니다. ⠿ 드래그 또는 위로/아래로 버튼으로 순서를 바꾸고, 상위 메뉴를 고르면 하위 메뉴가 됩니다.</p></div>' +
       '<div class="note">모바일/PC 메뉴를 따로 관리할 수 있어요. 숨김 처리한 메뉴는 관리자에게만 보입니다.</div>' +
       '<div class="card" style="padding:4px 14px" id="menuList">' +
       (tops.length ? tops.map(function (m) { return rowHtml(m, 0); }).join('') :
@@ -215,6 +217,7 @@
       for (var i = 0; i < ids.length; i++) await C.db.remove('cms_menus', ids[i]);
       await C.audit('menu_change', 'cms_menus', m.id, { action: 'delete', title: m.title });
       await C.layout.load();
+      C.closeSheet();
       C.app.refresh();
       C.toast('메뉴를 삭제했어요');
     } catch (e) {
@@ -289,6 +292,8 @@
         } else if (lt === 'tournament') {
           targetField.innerHTML = '<label for="mnTarget">대회 선택</label><select class="input" id="mnTarget">' +
             optionList((C.state.tournaments || []).map(function (t) { return { value: t.id, label: t.title }; }), m.target_id, '대회 전체 목록') + '</select>';
+        } else if (lt === 'sangju') {
+          targetField.innerHTML = '<p class="hint">상주대회 화면(2027 1분기 준비중 · 2026 4분기 기록)으로 연결됩니다.</p>';
         } else if (lt === 'url') {
           targetField.innerHTML = '<label for="mnTarget">링크 주소</label><input class="input" id="mnTarget" placeholder="https://..." value="' + C.util.esc(m.target_id || '') + '"><p class="hint">외부 페이지나 기존 대회 앱 주소를 넣을 수 있어요.</p>';
         } else if (lt === 'page') {
@@ -344,9 +349,13 @@
           allowed_roles: C.util.qsa('#mnRoles [data-role].on', bodyEl).map(function (b) { return b.getAttribute('data-role'); }),
           is_visible: m.is_visible
         };
-        if ((payload.link_type === 'board' || payload.link_type === 'tournament') && !payload.target_id && payload.link_type === 'board') {
+        if (payload.link_type === 'board' && !payload.target_id) {
           C.toast('연결할 게시판을 선택해 주세요'); return;
         }
+        if (payload.link_type === 'url' && !/^https:\/\//.test(payload.target_id || '')) {
+          C.toast('외부 링크는 https:// 로 시작해야 합니다'); return;
+        }
+        var saveBtn = this; saveBtn.disabled = true;
         try {
           if (editing) {
             await C.db.update('cms_menus', m.id, payload);
@@ -361,12 +370,13 @@
           C.app.refresh();
           C.toast(editing ? '메뉴를 수정했어요' : '메뉴를 만들었어요');
         } catch (e) {
+          saveBtn.disabled = false;
           C.toast('저장 실패: ' + (e.message || '권한을 확인해 주세요'));
         }
       });
 
       if (editing) {
-        C.util.qs('#mnDelete', root).addEventListener('click', function () { C.closeSheet(); removeMenu(m); });
+        C.util.qs('#mnDelete', root).addEventListener('click', function () { removeMenu(m); });
       }
     }
   }

@@ -113,7 +113,11 @@
     toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2400);
   }
 
-  var sheetState = { root: null, onClose: null };
+  var sheetState = { root: null, onClose: null, dirty: false };
+  function requestCloseSheet() {
+    if (sheetState.dirty && !global.confirm('작성 중인 내용이 있습니다.\n닫으면 저장되지 않은 내용은 사라집니다. 닫을까요?')) return;
+    closeSheet();
+  }
   function sheet(opts) {
     opts = opts || {};
     var root = document.getElementById('sheetRoot');
@@ -131,8 +135,14 @@
       (opts.footer ? '<div class="sheet-foot">' + opts.footer + '</div>' : '') +
       '</div>';
     requestAnimationFrame(function () { root.classList.add('open'); });
+    sheetState.dirty = false;
+    if (!root.dataset.dirtyBound) {
+      root.dataset.dirtyBound = '1';
+      root.addEventListener('input', function () { sheetState.dirty = true; });
+      root.addEventListener('change', function () { sheetState.dirty = true; });
+    }
     qsa('[data-sheet-close]', root).forEach(function (b) {
-      b.addEventListener('click', function () { closeSheet(); });
+      b.addEventListener('click', requestCloseSheet);
     });
     document.body.style.overflow = 'hidden';
     sheetState.onClose = opts.onClose || null;
@@ -144,15 +154,32 @@
     if (!root || root.hidden) return;
     root.classList.remove('open');
     document.body.style.overflow = '';
-    var cb = sheetState.onClose; sheetState.onClose = null;
+    var cb = sheetState.onClose; sheetState.onClose = null; sheetState.dirty = false;
     var done = function () { root.hidden = true; root.innerHTML = ''; if (cb) { try { cb(); } catch (e) {} } };
     if (immediate) done(); else setTimeout(done, 180);
   }
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') closeSheet();
+    if (e.key === 'Escape') requestCloseSheet();
   });
 
   function confirmSheet(opts) {
+    var sheetRoot = document.getElementById('sheetRoot');
+    if (sheetRoot && !sheetRoot.hidden) {
+      return new Promise(function (resolve) {
+        var wrap = document.createElement('div');
+        wrap.className = 'confirm-root';
+        wrap.innerHTML = '<div class="confirm-box" role="alertdialog" aria-modal="true">' +
+          '<h3>' + esc(opts.title || '확인') + '</h3>' +
+          '<p>' + esc(opts.message || '') + '</p>' +
+          '<div class="btn-row"><button type="button" class="btn outline" data-c-no>취소</button>' +
+          '<button type="button" class="btn ' + (opts.danger ? 'danger' : 'primary') + '" data-c-yes>' + esc(opts.confirmText || '확인') + '</button></div></div>';
+        document.body.appendChild(wrap);
+        function done(v) { wrap.remove(); resolve(v); }
+        wrap.addEventListener('click', function (e) { if (e.target === wrap) done(false); });
+        qs('[data-c-no]', wrap).addEventListener('click', function () { done(false); });
+        qs('[data-c-yes]', wrap).addEventListener('click', function () { done(true); });
+      });
+    }
     return new Promise(function (resolve) {
       var okLabel = opts.confirmText || '확인';
       var root = sheet({
@@ -202,10 +229,10 @@
         { id: 'menu-home', parent_id: null, title: '홈', icon: '🏠', sort_order: 1, device_scope: 'all', link_type: 'home', target_id: null, access_mode: 'public', allowed_roles: [], is_visible: true, created_at: iso(90000000), updated_at: iso(90000000) },
         { id: 'menu-tournament', parent_id: null, title: '대회', icon: '🏆', sort_order: 2, device_scope: 'all', link_type: 'tournament', target_id: 'tourn-2026', access_mode: 'public', allowed_roles: [], is_visible: true, created_at: iso(90000000), updated_at: iso(90000000) },
         { id: 'menu-sangju', parent_id: null, title: '상주대회', icon: '🎳', sort_order: 3, device_scope: 'all', link_type: 'sangju', target_id: null, access_mode: 'public', allowed_roles: [], is_visible: true, created_at: iso(90000000), updated_at: iso(90000000) },
-        { id: 'menu-notice', parent_id: null, title: '공지사항', icon: '📢', sort_order: 3, device_scope: 'all', link_type: 'board', target_id: 'board-notice', access_mode: 'public', allowed_roles: [], is_visible: true, created_at: iso(90000000), updated_at: iso(90000000) },
-        { id: 'menu-board', parent_id: null, title: '협회 게시판', icon: '💬', sort_order: 4, device_scope: 'all', link_type: 'board', target_id: 'board-general', access_mode: 'public', allowed_roles: [], is_visible: true, created_at: iso(90000000), updated_at: iso(90000000) },
-        { id: 'menu-gallery', parent_id: 'menu-board', title: '사진첩', icon: '📸', sort_order: 5, device_scope: 'all', link_type: 'board', target_id: 'board-gallery', access_mode: 'public', allowed_roles: [], is_visible: true, created_at: iso(90000000), updated_at: iso(90000000) },
-        { id: 'menu-archive', parent_id: 'menu-board', title: '자료실', icon: '📁', sort_order: 6, device_scope: 'all', link_type: 'board', target_id: 'board-archive', access_mode: 'public', allowed_roles: [], is_visible: true, created_at: iso(90000000), updated_at: iso(90000000) }
+        { id: 'menu-notice', parent_id: null, title: '공지사항', icon: '📢', sort_order: 4, device_scope: 'all', link_type: 'board', target_id: 'board-notice', access_mode: 'public', allowed_roles: [], is_visible: true, created_at: iso(90000000), updated_at: iso(90000000) },
+        { id: 'menu-board', parent_id: null, title: '협회 게시판', icon: '💬', sort_order: 5, device_scope: 'all', link_type: 'board', target_id: 'board-general', access_mode: 'public', allowed_roles: [], is_visible: true, created_at: iso(90000000), updated_at: iso(90000000) },
+        { id: 'menu-gallery', parent_id: 'menu-board', title: '사진첩', icon: '📸', sort_order: 6, device_scope: 'all', link_type: 'board', target_id: 'board-gallery', access_mode: 'public', allowed_roles: [], is_visible: true, created_at: iso(90000000), updated_at: iso(90000000) },
+        { id: 'menu-archive', parent_id: 'menu-board', title: '자료실', icon: '📁', sort_order: 7, device_scope: 'all', link_type: 'board', target_id: 'board-archive', access_mode: 'public', allowed_roles: [], is_visible: true, created_at: iso(90000000), updated_at: iso(90000000) }
       ],
       cms_boards: [
         { id: 'board-notice', title: '공지사항', description: '협회 공지와 대회 안내를 확인하세요', board_type: 'notice', categories: ['공지', '대회'], is_public: true, allow_comment: true, allow_attachment: true, read_roles: [], write_roles: ['super_admin', 'assoc_admin', 'assoc_officer'], allowed_user_ids: [], sort_order: 1, created_at: iso(90000000) },
@@ -214,10 +241,10 @@
         { id: 'board-archive', title: '자료실', description: '대회 요강·양식 등 자료를 내려받으세요', board_type: 'archive', categories: ['양식', '요강'], is_public: true, allow_comment: false, allow_attachment: true, read_roles: [], write_roles: ['super_admin', 'assoc_admin', 'assoc_officer'], allowed_user_ids: [], sort_order: 4, created_at: iso(90000000) }
       ],
       cms_posts: [
-        { id: 'post-notice-1', board_id: 'board-notice', author_id: null, author_name: '상주임원', category: '공지', title: '추가접수 마감 안내', content: '추가접수는 12월 15일 18:00까지 받습니다.\n마감 후 사다리 추첨으로 조를 확정하며, 결과는 게시판에 올려 드립니다.', attachments: [], is_pinned: true, is_hidden: false, created_at: iso(5400000), updated_at: iso(5400000) },
-        { id: 'post-notice-2', board_id: 'board-notice', author_id: null, author_name: '협회', category: '대회', title: '2026 통영시협회장배 볼링대회 안내', content: '일시: 12월 20일 09:30\n장소: 진우볼링장\n종목: 3인조(1·2조/3조), 2인조 스카치, 혼성 나인핀\n\n참가 명단과 레인 배정은 대회 화면에서 확인하실 수 있습니다.', attachments: [], is_pinned: false, is_hidden: false, created_at: iso(3 * 86400000), updated_at: iso(3 * 86400000) },
-        { id: 'post-general-1', board_id: 'board-general', author_id: null, author_name: '상주임원', category: '자유', title: '대회 요강 및 레인 배정 안내', content: '종목·조·게임 수와 레인 배정을 확인하세요.\n문의는 협회 임원에게 연락 주시면 됩니다.', attachments: [], is_pinned: false, is_hidden: false, created_at: iso(3600000), updated_at: iso(3600000) },
-        { id: 'post-gallery-1', board_id: 'board-gallery', author_id: null, author_name: '협회', category: '대회', title: '12월 정기대회 준비 현장', content: '대회 준비 현장 사진입니다. 다음 대회 사진도 많이 올려 주세요.', attachments: [], is_pinned: false, is_hidden: false, created_at: iso(2 * 86400000), updated_at: iso(2 * 86400000) }
+        { id: 'post-notice-1', board_id: 'board-notice', author_id: null, author_name: '상주임원', category: '공지', title: '[샘플] 추가접수 마감 안내', content: '추가접수는 12월 15일 18:00까지 받습니다.\n마감 후 사다리 추첨으로 조를 확정하며, 결과는 게시판에 올려 드립니다.', attachments: [], is_pinned: true, is_hidden: false, created_at: iso(5400000), updated_at: iso(5400000) },
+        { id: 'post-notice-2', board_id: 'board-notice', author_id: null, author_name: '협회', category: '대회', title: '[샘플] 대회 안내', content: '일시: 12월 20일 09:30\n장소: 진우볼링장\n종목: 3인조(1·2조/3조), 2인조 스카치, 혼성 나인핀\n\n참가 명단과 레인 배정은 대회 화면에서 확인하실 수 있습니다.', attachments: [], is_pinned: false, is_hidden: false, created_at: iso(3 * 86400000), updated_at: iso(3 * 86400000) },
+        { id: 'post-general-1', board_id: 'board-general', author_id: null, author_name: '상주임원', category: '자유', title: '[샘플] 대회 요강 및 레인 배정 안내', content: '종목·조·게임 수와 레인 배정을 확인하세요.\n문의는 협회 임원에게 연락 주시면 됩니다.', attachments: [], is_pinned: false, is_hidden: false, created_at: iso(3600000), updated_at: iso(3600000) },
+        { id: 'post-gallery-1', board_id: 'board-gallery', author_id: null, author_name: '협회', category: '대회', title: '[샘플] 정기대회 준비 현장', content: '대회 준비 현장 사진입니다. 다음 대회 사진도 많이 올려 주세요.', attachments: [], is_pinned: false, is_hidden: false, created_at: iso(2 * 86400000), updated_at: iso(2 * 86400000) }
       ],
       cms_comments: [
         { id: 'comment-1', post_id: 'post-general-1', author_id: null, author_name: '볼매 클럽장', content: '레인 배정 확인했습니다. 감사합니다!', created_at: iso(1800000) }
@@ -227,16 +254,16 @@
         logo_url: '', banner_url: '', show_notice: true,
         shortcuts: [
           { icon: '📢', label: '대회 공지', color: '#2f7de1', link: '#/board/board-notice' },
-          { icon: '📝', label: '대회 접수', color: '#00a98f', link: '#/tournament' },
-          { icon: '📋', label: '참가 명단', color: '#f59e0b', link: '#/tournament' },
-          { icon: '🏅', label: '실시간 순위', color: '#f04452', link: '#/tournament' },
-          { icon: '📺', label: '스코어보드', color: '#7c5ce0', link: '#/tournament' },
+          { icon: '📝', label: '상주대회', color: '#00a98f', link: '#/sangju' },
+          { icon: '📋', label: '참가 명단', color: '#f59e0b', link: '#/sangju' },
+          { icon: '🏅', label: '실시간 순위', color: '#f04452', link: '#/sangju' },
+          { icon: '📺', label: '스코어보드', color: '#7c5ce0', link: '#/sangju' },
           { icon: '💬', label: '협회 게시판', color: '#34a853', link: '#/board/board-general' }
         ],
         updated_at: iso(90000000)
       }],
       cms_home_blocks: [
-        { id: 'block-event', block_type: 'event_card', title: '대회 카드', sort_order: 1, is_visible: true, config: { title: '2026 통영시협회장배 볼링대회', sub: '12월 20일 09:30 · 통영시 볼링장', badge: '접수중', link: '#/tournament' } },
+        { id: 'block-event', block_type: 'event_card', title: '대회 카드', sort_order: 1, is_visible: true, config: { title: '2027 1분기 상주연합대회', sub: '일시 미정 · 진우볼링장', badge: '준비중', link: '#/sangju' } },
         { id: 'block-notice', block_type: 'notice', title: '공지', sort_order: 2, is_visible: true, config: {} },
         { id: 'block-progress', block_type: 'progress', title: '접수 현황', sort_order: 3, is_visible: true, config: { note: '샘플 데이터', items: [ { name: '3인조 1·2조', cur: 24, max: 24, unit: '팀' }, { name: '3인조 3조', cur: 12, max: 12, unit: '팀' }, { name: '2인조 스카치', cur: 35, max: 36, unit: '팀' }, { name: '혼성 나인핀', cur: 83, max: 96, unit: '명', hideMax: true } ] } },
         { id: 'block-shortcuts', block_type: 'shortcuts', title: '바로가기', sort_order: 4, is_visible: true, config: {} },
@@ -244,7 +271,7 @@
         { id: 'block-feed', block_type: 'board_feed', title: '협회 게시판', sort_order: 6, is_visible: true, config: { board_id: 'board-general', limit: 2 } }
       ],
       cms_tournaments: [
-        { id: 'tourn-2026', title: '2026 통영시협회장배 볼링대회', season: '2026', event_date: '2026-12-20 09:30', venue: '통영시 볼링장', status: 'open', config_ref: '', created_at: iso(90000000) }
+        { id: 'tourn-2027-1', title: '2027 1분기 상주연합대회', season: '2027-1', event_date: '', venue: '진우볼링장', status: 'draft', config_ref: '', config: {}, created_at: iso(90000000) }
       ],
       cms_audit_logs: [
         { id: 1, actor_id: null, actor_name: '시스템', action: 'backup_restore', target_type: 'cms', target_id: 'preview', detail: { note: '미리보기 기본 데이터가 준비되었습니다' }, created_at: iso(600000) }
@@ -273,6 +300,11 @@
   function resetPreview() {
     pv = seedData(); pvSave();
     lsDel(CONFIG.PREVIEW_ADMIN_KEY);
+    try {
+      Object.keys(global.localStorage).forEach(function (k) {
+        if (k.indexOf('cms-sangju') === 0 || k.indexOf('cms-draft-') === 0) lsDel(k);
+      });
+    } catch (e) { }
     state.user = null; state.profile = null; state.roleKey = 'guest'; state.perms = clone(perms.guest);
     bus.emit('auth');
   }
@@ -376,9 +408,18 @@
       'Content-Type': 'application/json'
     }, extra || {});
   }
+  function fetchTimeout(url, opt) {
+    opt = opt || {};
+    if (!global.AbortController) return fetch(url, opt);
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 12000);
+    opt.signal = ctl.signal;
+    return fetch(url, opt).then(function (r) { clearTimeout(timer); return r; },
+      function (e) { clearTimeout(timer); throw e; });
+  }
   async function rest(path, opt) {
     opt = opt || {};
-    var res = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/' + path, {
+    var res = await fetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/' + path, {
       method: opt.method || 'GET',
       headers: headers(Object.assign({ 'Prefer': opt.prefer || 'return=representation' }, opt.headers || {})),
       body: opt.body === undefined ? undefined : JSON.stringify(opt.body)
@@ -458,7 +499,7 @@
     }
     // cms_* 테이블 존재 여부를 읽기 요청 한 번으로 확인한다.
     try {
-      var res = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/cms_menus?select=id&limit=1', {
+      var res = await fetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/cms_menus?select=id&limit=1', {
         headers: { 'apikey': CONFIG.SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + CONFIG.SUPABASE_ANON_KEY }
       });
       if (res.ok) { state.mode = 'live'; state.modeReason = 'live'; return; }
@@ -640,7 +681,7 @@
     state.blocks = blocks || (state.mode === 'preview' ? pvSelect('cms_home_blocks', { order: { col: 'sort_order', asc: true } }) : []);
     state.tournaments = tours || (state.mode === 'preview' ? pvSelect('cms_tournaments', {}) : []);
     state.roles = (roles && roles.length) ? roles : clone(SEED_ROLES);
-    if (!state.mode || state.mode === 'live') loadPerms();
+    if (state.mode === 'live' && state.user) mergePerms(); else loadPerms();
     bus.emit('layout');
   }
   function defaultSite() {
@@ -790,6 +831,7 @@
         await loadLayout();
         if (state.mode === 'live' && state.user) {
           await loadProfile();
+          loadPerms();
           await loadUserPermissions();
         } else {
           loadPerms();

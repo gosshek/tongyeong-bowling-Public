@@ -55,8 +55,8 @@
     var bs = blocks().filter(function (b) { return b.is_visible !== false; });
     var parts = [];
 
-    if (s.banner_url) {
-      parts.push('<div class="card" style="padding:0;overflow:hidden;margin-bottom:12px"><img src="' + esc(s.banner_url) + '" alt="메인 배너" style="width:100%;display:block;object-fit:cover;max-height:220px"></div>');
+    if (s.banner_url && /^https:\/\//.test(s.banner_url)) {
+      parts.push('<div class="card" style="padding:0;overflow:hidden;margin-bottom:12px"><img loading="lazy" decoding="async" src="' + esc(s.banner_url) + '" alt="메인 배너" style="width:100%;display:block;object-fit:cover;max-height:220px"></div>');
     }
     if (!bs.length) {
       parts.push('<div class="empty"><div class="e-ico">🧱</div><div class="e-t">홈 화면이 비어 있습니다</div><div class="e-s">' +
@@ -102,13 +102,13 @@
         parts.push('<div class="section-head"><h2>' + esc(b.title || '바로가기') + '</h2></div>' +
           '<div class="quick">' + items2.map(function (q, idx) {
             return '<button type="button" data-link="' + esc(q.link || '#/home') + '">' +
-              '<span class="ball icon" style="background:' + esc(q.color || '#2f7de1') + '">' + esc(q.icon || '🎳') + '</span>' +
+              '<span class="ball icon" style="background:' + (/^#[0-9a-fA-F]{3,8}$/.test(q.color || '') ? q.color : '#2f7de1') + '">' + esc(q.icon || '🎳') + '</span>' +
               '<span>' + esc(q.label || '') + '</span></button>';
           }).join('') + '</div>');
       } else if (b.block_type === 'live_rank') {
         var ranks = cfg.items || [];
         if (!ranks.length) continue;
-        parts.push('<div class="section-head"><h2>' + esc(b.title || '실시간 순위') + '</h2><span class="side live">LIVE</span></div>' +
+        parts.push('<div class="section-head"><h2>' + esc(b.title || '실시간 순위') + '</h2><span class="side ' + (cfg.note ? 'muted' : 'live') + '">' + esc(cfg.note || 'LIVE') + '</span></div>' +
           '<div class="card">' + ranks.map(function (r, idx) {
             var cls = idx === 0 ? 'g' : idx === 1 ? 's' : idx === 2 ? 'b' : '';
             return '<div class="rank-row"><span class="medal ' + cls + '">' + esc(r.rank || idx + 1) + '</span>' +
@@ -176,7 +176,7 @@
       '</div>' +
 
       '<div class="section-head"><h2>메인 블록</h2><span class="side muted">순서 · 공개</span></div>' +
-      '<div class="note">블록을 끄면 홈에서 사라지고, ▲▼로 순서를 바꿀 수 있어요. 게시판 피드 블록은 표시할 게시판을 고를 수 있습니다.</div>' +
+      '<div class="note">블록을 끄면 홈에서 사라지고, 위로/아래로 버튼으로 순서를 바꿀 수 있어요. 게시판 피드 블록은 표시할 게시판을 고를 수 있습니다.</div>' +
       '<div class="card" style="padding:4px 16px" id="blkList"></div>' +
       '<div style="height:12px"></div><button class="btn primary block" id="blkSave">블록 설정 저장</button>';
 
@@ -200,7 +200,11 @@
       C.util.qsa('[data-sc-link]', box).forEach(function (inp) { inp.addEventListener('input', function () { shortcuts[+inp.getAttribute('data-sc-link')].link = inp.value; }); });
       C.util.qsa('[data-sc-color]', box).forEach(function (inp) { inp.addEventListener('input', function () { shortcuts[+inp.getAttribute('data-sc-color')].color = inp.value; }); });
       C.util.qsa('[data-sc-del]', box).forEach(function (btn) {
-        btn.addEventListener('click', function () { shortcuts.splice(+btn.getAttribute('data-sc-del'), 1); drawShortcuts(); });
+        btn.addEventListener('click', async function () {
+          var sc = shortcuts[+btn.getAttribute('data-sc-del')];
+          if (!(await C.confirm({ title: '바로가기 삭제', message: '「' + (sc.label || '바로가기') + '」를 지울까요? 저장하면 홈에서 사라집니다.', confirmText: '삭제', danger: true }))) return;
+          shortcuts.splice(+btn.getAttribute('data-sc-del'), 1); drawShortcuts();
+        });
       });
     }
     drawShortcuts();
@@ -234,9 +238,9 @@
           (b.block_type === 'progress' || b.block_type === 'live_rank' ? '<div class="ms"><span>표시값은 대회 모듈 연동 전까지 샘플입니다</span></div>' : '') +
           '</div>' +
           '<div class="acts" style="align-items:center">' +
-          '<button class="icon-btn" data-blk-up="' + i + '">▲</button>' +
-          '<button class="icon-btn" data-blk-down="' + i + '">▼</button>' +
-          '<button class="switch ' + (b.is_visible !== false ? 'on' : '') + '" data-blk-vis="' + i + '" role="switch" aria-label="공개" style="width:46px;height:28px;min-height:28px"></button>' +
+          '<button class="icon-btn move-btn" data-blk-up="' + i + '">위로</button>' +
+          '<button class="icon-btn move-btn" data-blk-down="' + i + '">아래로</button>' +
+          '<button class="switch small ' + (b.is_visible !== false ? 'on' : '') + '" data-blk-vis="' + i + '" role="switch" aria-label="공개"></button>' +
           '</div></div>';
       }).join('');
       C.util.qsa('[data-blk-title]', box).forEach(function (inp) { inp.addEventListener('input', function () { blist[+inp.getAttribute('data-blk-title')].title = inp.value; }); });
@@ -300,7 +304,7 @@
           logo_url: logoIn.value.trim(),
           banner_url: bannerIn.value.trim(),
           show_notice: noticeOn,
-          shortcuts: shortcuts,
+          shortcuts: (site().shortcuts || []),
           updated_at: new Date().toISOString()
         }, 'id');
         await C.audit('site_change', 'cms_site_settings', 'main', { action: 'update' });
@@ -368,8 +372,10 @@
     var list = (C.state.tournaments || []).slice().sort(function (a, b) { return String(b.event_date || '').localeCompare(String(a.event_date || '')); });
     var focusId = params && params.t;
     root.innerHTML = '<div class="page-title">🏆 대회</div>' +
-      '<p class="page-sub">협회 대회 일정과 접수 상태를 확인하세요. 명단·점수 입력은 대회 운영 화면에서 이어집니다.</p>' +
-      '<div class="note">대회 운영(명단·실시간 순위·PDF)은 기존 대회 모듈과 연결되어 있습니다. 아래 「대회 운영 화면」 버튼으로 이동하세요.</div>' +
+      '<p class="page-sub">협회 대회 일정과 접수 상태를 확인하세요.</p>' +
+      '<div class="card" style="margin-bottom:12px"><div style="font-size:16px;font-weight:800">🎳 상주대회</div>' +
+      '<div style="font-size:13px;color:var(--sub);margin-top:5px;font-weight:600">2027 1분기 준비중 · 2026 4분기 기록 보관</div>' +
+      '<button class="btn primary small" style="margin-top:12px" data-link="#/sangju">상주대회 열기</button></div>' +
       (list.length ? list.map(function (t) {
         var st = STATUS[t.status] || STATUS.open;
         return '<div class="card" style="margin-bottom:12px;' + (String(t.id) === String(focusId) ? 'outline:2px solid var(--blue);' : '') + '">' +
@@ -378,9 +384,9 @@
           '<div style="font-size:13px;color:var(--sub);margin-top:6px;font-weight:600">' + esc(t.event_date || '일정 미정') + (t.venue ? ' · ' + esc(t.venue) : '') + '</div>' +
           (t.season ? '<div class="ms" style="margin-top:4px"><span class="role-chip">' + esc(t.season) + '</span></div>' : '') + '</div>' +
           '<span class="badge ' + st.cls + '">' + st.label + '</span></div>' +
-          (t.config_ref ? '<div class="btn-row" style="margin-top:14px">' +
+          (t.config_ref && /^https:\/\//.test(t.config_ref) ? '<div class="btn-row" style="margin-top:14px">' +
             '<a class="btn primary small" href="' + esc(t.config_ref) + '" target="_blank" rel="noopener">대회 운영 화면 ↗</a>' +
-            '</div>' : '<div class="note gray" style="margin:14px 0 0">아직 운영 화면 주소가 연결되지 않았습니다. 관리자 → 대회 관리에서 주소를 넣어 주세요.</div>') +
+            '</div>' : '<div class="note gray" style="margin:14px 0 0">아직 운영 화면이 연결되지 않았습니다.</div>') +
           '</div>';
       }).join('') : '<div class="empty"><div class="e-ico">🏆</div><div class="e-t">등록된 대회가 없습니다</div><div class="e-s">관리자가 대회를 만들면 여기에 표시됩니다.</div>' +
         (C.perms.can('tournament_manage') ? '<button class="btn primary small" style="margin-top:14px" data-link="#/admin/tournaments">대회 만들기</button>' : '') + '</div>');
@@ -411,7 +417,7 @@
         '<div style="font-size:12px;color:var(--faint);margin-top:3px;font-weight:600">' + esc(t.season || '') + '</div></div>' +
         '<span class="badge ' + st.cls + '">' + st.label + '</span></div>' +
         '<div class="btn-row" style="margin-top:12px">' +
-        (t.config_ref ? '<a class="btn outline small" href="' + esc(t.config_ref) + '" target="_blank" rel="noopener">운영 화면 ↗</a>' : '') +
+        (t.config_ref && /^https:\/\//.test(t.config_ref) ? '<a class="btn outline small" href="' + esc(t.config_ref) + '" target="_blank" rel="noopener">운영 화면 ↗</a>' : '') +
         '<button class="btn outline small" data-tour-edit="' + esc(t.id) + '">설정</button>' +
         '</div></div>';
     }).join('');
@@ -444,13 +450,16 @@
         C.util.qs('#trSave', root).addEventListener('click', async function () {
           var title = C.util.qs('#trTitle', bodyEl).value.trim();
           if (!title) { C.toast('대회 이름을 입력해 주세요'); return; }
+          var ref = C.util.qs('#trRef', bodyEl).value.trim();
+          if (ref && !/^https:\/\//.test(ref)) { C.toast('운영 화면 주소는 https:// 로 시작해야 합니다'); return; }
+          var saveBtn = this; saveBtn.disabled = true;
           var payload = {
             title: title,
             season: C.util.qs('#trSeason', bodyEl).value.trim(),
             event_date: C.util.qs('#trDate', bodyEl).value.trim(),
             venue: C.util.qs('#trVenue', bodyEl).value.trim(),
             status: C.util.qs('#trStatus', bodyEl).value,
-            config_ref: C.util.qs('#trRef', bodyEl).value.trim()
+            config_ref: ref
           };
           try {
             if (editing) await C.db.update('cms_tournaments', item.id, payload);
@@ -460,7 +469,7 @@
             C.closeSheet();
             C.app.refresh();
             C.toast(editing ? '대회를 저장했어요' : '대회를 만들었어요');
-          } catch (e) { C.toast('저장 실패: ' + (e.message || '권한을 확인해 주세요')); }
+          } catch (e) { saveBtn.disabled = false; C.toast('저장 실패: ' + (e.message || '권한을 확인해 주세요')); }
         });
         if (editing) {
           C.util.qs('#trDel', root).addEventListener('click', async function () {

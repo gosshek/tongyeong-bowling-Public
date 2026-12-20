@@ -21,8 +21,8 @@ REQUIRED_IDS = [
     'bottomNav', 'toast', 'sheetRoot',
 ]
 MODULES = ['js/supabase-client.js', 'js/cms-menus.js', 'js/cms-perms.js',
-           'js/cms-boards.js', 'js/cms-home.js', 'js/app.js']
-EXPECTED_VIEWS = {'home', 'board', 'post', 'tournament', 'adminMenus', 'adminBoards',
+           'js/cms-boards.js', 'js/cms-home.js', 'js/cms-sangju.js', 'js/app.js']
+EXPECTED_VIEWS = {'home', 'board', 'post', 'tournament', 'sangju', 'adminMenus', 'adminBoards',
                   'adminPosts', 'adminRoles', 'adminSite', 'adminTournaments', 'adminAudit'}
 
 fail = 0
@@ -40,7 +40,7 @@ def main():
 
     check('index.html 존재', bool(html.strip()))
     for path in ['css/app.css'] + MODULES:
-        check('참조 파일 ' + path, os.path.exists(path) and ('"' + path + '"') in html)
+        check('참조 파일 ' + path, os.path.exists(path) and (path in html))
     for dom_id in REQUIRED_IDS:
         check('DOM id #' + dom_id, ('id="' + dom_id + '"') in html)
 

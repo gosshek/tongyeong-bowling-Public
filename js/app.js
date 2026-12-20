@@ -107,7 +107,8 @@
       if (m.link_type === 'home') return path === '/home' || path === '/';
       if (m.link_type === 'board') return path.indexOf('/board/' + m.target_id) === 0 || path.indexOf('/post/') === 0 && app.route && app.route.def.view === 'post' && app.currentBoardId === m.target_id;
       if (m.link_type === 'tournament') return path === '/tournament';
-      return link.replace('#', '') === '#' + path;
+      if (m.link_type === 'sangju') return path === '/sangju';
+      return link === '#' + path;
     }
 
     mobile.slice(0, 4).forEach(function (m) {
@@ -132,6 +133,8 @@
       target = menus.filter(function (m) { return m.link_type === 'board' && String(m.target_id) === String(id); })[0] || null;
     } else if (path === '/tournament') {
       target = menus.filter(function (m) { return m.link_type === 'tournament'; })[0] || null;
+    } else if (path === '/sangju') {
+      target = menus.filter(function (m) { return m.link_type === 'sangju'; })[0] || null;
     } else if (path === '/home') {
       target = menus.filter(function (m) { return m.link_type === 'home'; })[0] || null;
     }
@@ -169,7 +172,12 @@
   async function render() {
     var parsed = parseHash();
     var match = matchRoute(parsed.path);
-    if (!match) match = { def: ROUTES[0], params: [] };
+    if (!match) {
+      renderHeader('', true); renderNav(null, parsed.path, parsed.query); renderAdminTabs(null);
+      document.getElementById('main').innerHTML = '<div class="empty" style="margin-top:20px"><div class="e-ico">🔍</div><div class="e-t">없는 화면입니다</div><div class="e-s">주소가 바뀌었거나 잘못된 링크입니다.</div><button class="btn primary small" style="margin-top:14px" onclick="location.hash=\'#/home\'">홈으로</button></div>';
+      window.scrollTo(0, 0); return;
+    }
+    app.navCount = (app.navCount || 0) + 1;
     app.route = match;
     var def = match.def;
     var token = ++app.renderToken;
@@ -317,6 +325,7 @@
       return b ? C.boards.typeMeta(b.board_type).label : '게시판';
     }
     if (m.link_type === 'tournament') return '대회 일정 · 운영 화면';
+    if (m.link_type === 'sangju') return '2027 1분기 준비중 · 2026 4분기 기록';
     if (m.link_type === 'home') return '홈 화면';
     if (m.link_type === 'url') return m.target_id || '외부 링크';
     return '페이지';
@@ -349,6 +358,7 @@
       { href: '#/admin/roles', icon: '🛡', title: '회원 · 권한', sub: '6등급 + 11종 세부 권한', perm: 'member_manage', key: 'members' },
       { href: '#/admin/site', icon: '🎨', title: '홈페이지 편집', sub: '배너 · 바로가기 · 메인 블록', perm: 'site_edit' },
       { href: '#/admin/tournaments', icon: '🏆', title: '대회', sub: '대회 생성 · 운영 화면 연결', perm: 'tournament_manage', key: 'tours' },
+      { href: '#/sangju', icon: '🎳', title: '상주대회', sub: '2027 1분기 설정 · 4분기 기록', perm: 'tournament_manage' },
       { href: '#/admin/audit', icon: '📜', title: '활동 로그', sub: '누가 언제 무엇을 바꿨는지', perm: 'member_manage' }
     ].filter(function (c) { return C.perms.can(c.perm); });
 
@@ -376,6 +386,7 @@
       '<button class="btn outline small" id="goHome">홈 화면</button>' +
       '<button class="btn outline small" id="goBoards">게시판 보기</button>' +
       '<button class="btn outline small" id="goTour">대회 보기</button>' +
+      '<button class="btn outline small" id="goSangju">상주대회</button>' +
       (C.state.mode === 'preview' ? '<button class="btn outline small" id="goReset">미리보기 초기화</button>' : '') +
       '</div></div>' +
       (C.state.mode === 'live' && !(C.state.menus || []).length
@@ -393,6 +404,7 @@
       C.app.go(b ? '#/board/' + b.id : '#/home');
     });
     document.getElementById('goTour').addEventListener('click', function () { C.app.go('#/tournament'); });
+    document.getElementById('goSangju').addEventListener('click', function () { C.app.go('#/sangju'); });
     var gr = document.getElementById('goReset');
     if (gr) gr.addEventListener('click', async function () {
       var ok = await C.confirm({ title: '미리보기 초기화', message: '이 브라우저의 미리보기 데이터를 처음 상태로 되돌립니다.', confirmText: '초기화', danger: true });
@@ -413,7 +425,7 @@
       C.sheet({
         title: '테스트 로그인',
         subtitle: '미리보기 모드 · SQL 적용 대기',
-        body: '<div class="note amber" style="margin:0 0 14px">아직 Supabase에 <code>cms_*</code> 테이블이 없어 실제 계정 로그인 대신 <b>테스트 관리자</b>로 모든 관리 화면을 둘러볼 수 있어요. 기존 회원 계정과 데이터는 건드리지 않습니다.</div>' +
+        body: '<div class="note amber" style="margin:0 0 14px"><b>지금은 미리보기입니다.</b> 여기서 바꾼 내용은 실제 협회 홈페이지에 저장되지 않고 이 기기에만 남습니다. 실제 계정 로그인 대신 <b>테스트 관리자</b>로 화면만 둘러볼 수 있어요.</div>' +
           '<div class="card plain" style="background:#f8f9fb"><div style="font-size:13.5px;font-weight:700">테스트 관리자 권한</div>' +
           '<div style="font-size:12.5px;color:var(--sub);margin-top:5px;font-weight:600">최고 관리자 · 11종 권한 전체 · 메뉴/게시판/회원/홈/대회 모두 사용</div></div>',
         footer: '<button class="btn primary" id="pvLogin">테스트 관리자로 시작</button>',
@@ -443,7 +455,10 @@
         async function submit() {
           var email = document.getElementById('lgEmail').value.trim();
           var pw = document.getElementById('lgPw').value;
-          var club=document.getElementById('lgClub').value; if (club && email.indexOf('@')<0) email=C.clubEmail(club,email); if (!email || !pw) { err.textContent = '이름과 비밀번호를 입력해 주세요'; err.classList.remove('hidden'); return; }
+          var club=document.getElementById('lgClub').value;
+          if (!email || !pw) { err.textContent = '이름과 비밀번호를 입력해 주세요'; err.classList.remove('hidden'); return; }
+          if (!club && email.indexOf('@')<0) { err.textContent = '클럽을 먼저 선택해 주세요. (관리자만 이메일로 로그인)'; err.classList.remove('hidden'); return; }
+          if (club && email.indexOf('@')<0) email=C.clubEmail(club,email);
           btn.disabled = true; btn.textContent = '로그인 중…'; err.classList.add('hidden');
           try {
             await C.auth.signIn(email, pw);
@@ -482,6 +497,7 @@
         var aa = document.getElementById('acAdmin');
         if (aa) aa.addEventListener('click', function () { C.closeSheet(); C.app.go('#/admin'); });
         document.getElementById('acLogout').addEventListener('click', async function () {
+          if (!(await C.confirm({ title: '로그아웃', message: '로그아웃할까요?', confirmText: '로그아웃' }))) return;
           await C.auth.signOut();
           C.closeSheet();
           C.app.refresh();
@@ -494,6 +510,7 @@
   /* ---------------- 공개 API ---------------- */
   app.go = function (hash) {
     if (!hash) hash = '#/home';
+    if (/^https?:\/\//.test(hash)) { window.open(hash, '_blank', 'noopener'); return; }
     if (location.hash === hash) render();
     else location.hash = hash;
   };
@@ -506,6 +523,8 @@
     if (v === 'board') { var b = C.boards.byId(app.currentBoardId); return b ? b.title : '협회 게시판'; }
     if (v === 'post') return '게시글';
     if (v === 'tournament') return '대회 안내';
+    if (v === 'sangju') return '상주대회';
+    if (v === 'page') return '페이지';
     if (app.route.def.admin) return '관리자 센터';
     return '';
   }
@@ -520,7 +539,7 @@
     document.getElementById('backBtn').addEventListener('click', function () {
       if (app.route && app.route.def.admin) {
         C.app.go(location.hash === '#/admin' ? '#/home' : '#/admin');
-      } else if (history.length > 1) history.back();
+      } else if ((app.navCount || 0) > 1) history.back();
       else C.app.go('#/home');
     });
     document.getElementById('authBtn').addEventListener('click', function () {
@@ -536,12 +555,10 @@
       strip.hidden = false;
       strip.classList.remove('live');
       stripText.textContent = C.state.modeReason === 'offline'
-        ? '오프라인 미리보기 모드 · Supabase에 연결하지 못했습니다'
-        : '테스트 미리보기 모드 · SQL 적용 대기';
+        ? '미리보기 · 연결 안 됨 — 바꾼 내용은 저장되지 않습니다'
+        : '미리보기 · 실제 저장 안 됨 (이 기기에만 임시 저장)';
     } else {
-      strip.hidden = false;
-      strip.classList.add('live');
-      stripText.textContent = 'Supabase 연결됨 · cms_* 테이블 사용 중';
+      strip.hidden = true;
     }
 
     C.bus.on('auth', function () {
