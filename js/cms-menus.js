@@ -32,6 +32,7 @@
     switch (m.link_type) {
       case 'home': return '#/home';
       case 'board': return '#/board/' + (m.target_id || '');
+      case 'sangju': return '#/sangju';
       case 'tournament': return '#/tournament' + (m.target_id ? '?t=' + encodeURIComponent(m.target_id) : '');
       case 'page': return '#/page/' + (m.target_id || m.id);
       case 'url': return m.target_id || '#/home';

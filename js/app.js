@@ -17,6 +17,7 @@
     { re: /^\/board\/([^\/\?]+)$/, view: 'board', nav: 'board' },
     { re: /^\/post\/([^\/\?]+)$/, view: 'post' },
     { re: /^\/tournament$/, view: 'tournament', nav: 'tournament' },
+    { re: /^\/sangju$/, view: 'sangju', nav: 'sangju' },
     { re: /^\/page\/(.+)$/, view: 'page' },
     { re: /^\/admin$/, view: 'adminHome', admin: true },
     { re: /^\/admin\/menus$/, view: 'adminMenus', admin: true, perm: 'site_edit' },
@@ -232,6 +233,7 @@
       subtitle = '게시글';
       showBack = true;
     } else if (def.view === 'tournament') { subtitle = '대회 안내'; showBack = true; }
+    else if (def.view === 'sangju') { subtitle = '상주대회'; showBack = true; }
     else if (def.view === 'page') { subtitle = '페이지'; showBack = true; }
     else if (isAdmin) { subtitle = '관리자 센터'; showBack = true; }
 
