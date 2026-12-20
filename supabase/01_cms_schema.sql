@@ -152,8 +152,10 @@ create table if not exists public.cms_tournaments (
   venue text not null default '',
   status text not null default 'open', -- draft | open | closed | finished
   config_ref text not null default '',
+  config jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
+alter table public.cms_tournaments add column if not exists config jsonb not null default '{}'::jsonb;
 
 -- 7. 관리자 활동 로그
 create table if not exists public.cms_audit_logs (
@@ -179,35 +181,85 @@ alter table public.cms_home_blocks enable row level security;
 alter table public.cms_tournaments enable row level security;
 alter table public.cms_audit_logs enable row level security;
 
+drop policy if exists "cms_roles_read" on public.cms_roles;
 create policy "cms_roles_read" on public.cms_roles for select using (true);
+drop policy if exists "cms_roles_write" on public.cms_roles;
 create policy "cms_roles_write" on public.cms_roles for all using (public.cms_has_perm('member_manage')) with check (public.cms_has_perm('member_manage'));
 
+drop policy if exists "cms_user_perms_read" on public.cms_user_permissions;
 create policy "cms_user_perms_read" on public.cms_user_permissions for select using (auth.uid() = user_id or public.cms_has_perm('member_manage'));
+drop policy if exists "cms_user_perms_write" on public.cms_user_permissions;
 create policy "cms_user_perms_write" on public.cms_user_permissions for all using (public.cms_has_perm('member_manage')) with check (public.cms_has_perm('member_manage'));
 
+drop policy if exists "cms_menus_read" on public.cms_menus;
 create policy "cms_menus_read" on public.cms_menus for select using (true);
+drop policy if exists "cms_menus_write" on public.cms_menus;
 create policy "cms_menus_write" on public.cms_menus for all using (public.cms_has_perm('site_edit')) with check (public.cms_has_perm('site_edit'));
 
+drop policy if exists "cms_boards_read" on public.cms_boards;
 create policy "cms_boards_read" on public.cms_boards for select using (true);
+drop policy if exists "cms_boards_write" on public.cms_boards;
 create policy "cms_boards_write" on public.cms_boards for all using (public.cms_has_perm('site_edit')) with check (public.cms_has_perm('site_edit'));
 
+drop policy if exists "cms_posts_read" on public.cms_posts;
 create policy "cms_posts_read" on public.cms_posts for select using (true);
+drop policy if exists "cms_posts_insert" on public.cms_posts;
 create policy "cms_posts_insert" on public.cms_posts for insert with check (public.cms_has_perm('post_write'));
+drop policy if exists "cms_posts_update" on public.cms_posts;
 create policy "cms_posts_update" on public.cms_posts for update using (auth.uid() = author_id or public.cms_has_perm('post_edit'));
+drop policy if exists "cms_posts_delete" on public.cms_posts;
 create policy "cms_posts_delete" on public.cms_posts for delete using (auth.uid() = author_id or public.cms_has_perm('post_delete'));
 
+drop policy if exists "cms_comments_read" on public.cms_comments;
 create policy "cms_comments_read" on public.cms_comments for select using (true);
+drop policy if exists "cms_comments_insert" on public.cms_comments;
 create policy "cms_comments_insert" on public.cms_comments for insert with check (public.cms_has_perm('post_write'));
+drop policy if exists "cms_comments_delete" on public.cms_comments;
 create policy "cms_comments_delete" on public.cms_comments for delete using (auth.uid() = author_id or public.cms_has_perm('post_delete'));
 
+drop policy if exists "cms_site_read" on public.cms_site_settings;
 create policy "cms_site_read" on public.cms_site_settings for select using (true);
+drop policy if exists "cms_site_write" on public.cms_site_settings;
 create policy "cms_site_write" on public.cms_site_settings for all using (public.cms_has_perm('site_edit')) with check (public.cms_has_perm('site_edit'));
 
+drop policy if exists "cms_blocks_read" on public.cms_home_blocks;
 create policy "cms_blocks_read" on public.cms_home_blocks for select using (true);
+drop policy if exists "cms_blocks_write" on public.cms_home_blocks;
 create policy "cms_blocks_write" on public.cms_home_blocks for all using (public.cms_has_perm('site_edit')) with check (public.cms_has_perm('site_edit'));
 
+drop policy if exists "cms_tourn_read" on public.cms_tournaments;
 create policy "cms_tourn_read" on public.cms_tournaments for select using (true);
+drop policy if exists "cms_tourn_write" on public.cms_tournaments;
 create policy "cms_tourn_write" on public.cms_tournaments for all using (public.cms_has_perm('tournament_manage')) with check (public.cms_has_perm('tournament_manage'));
 
+drop policy if exists "cms_logs_read" on public.cms_audit_logs;
 create policy "cms_logs_read" on public.cms_audit_logs for select using (public.cms_has_perm('member_manage') or public.cms_has_perm('site_edit'));
+drop policy if exists "cms_logs_insert" on public.cms_audit_logs;
 create policy "cms_logs_insert" on public.cms_audit_logs for insert with check (auth.uid() is not null);
+
+-- 9. 기본 데이터 (여러 번 실행해도 중복 안 됨)
+insert into public.cms_boards (id,title,description,board_type,categories,sort_order) values
+('11111111-1111-1111-1111-111111111111','공지사항','협회 공지와 대회 안내를 확인하세요','notice',array['공지','대회'],1),
+('22222222-2222-2222-2222-222222222222','협회 게시판','협회 회원 누구나 글을 남길 수 있어요','general',array['자유','질문'],2),
+('33333333-3333-3333-3333-333333333333','사진첩','대회·행사 사진을 모아 둡니다','gallery',array['대회','행사'],3),
+('44444444-4444-4444-4444-444444444444','자료실','대회 요강·양식 등 자료를 내려받으세요','archive',array['양식','요강'],4)
+on conflict (id) do nothing;
+
+insert into public.cms_menus (id,title,icon,sort_order,link_type,target_id) values
+('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1','홈','🏠',1,'home',null),
+('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2','대회','🏆',2,'tournament',null),
+('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa3','상주대회','🎳',3,'sangju',null),
+('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa4','공지사항','📢',4,'board','11111111-1111-1111-1111-111111111111'),
+('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa5','협회 게시판','💬',5,'board','22222222-2222-2222-2222-222222222222')
+on conflict (id) do nothing;
+
+insert into public.cms_site_settings (id) values ('main') on conflict (id) do nothing;
+
+insert into public.cms_tournaments (id,title,season,venue,status,config) values
+('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1','2027 1분기 상주연합대회','2027-1','진우볼링장','draft',
+ '{"season":"2027 1분기","title":"2027 1분기 상주연합대회","date":"","venue":"진우볼링장","status":"준비중","guide":"일시·장소·계좌는 관리자 설정에서 입력","clubs":[],"periods":{"trio12":"","trio3":"","scotch":"","mixed":""}}'::jsonb)
+on conflict (id) do nothing;
+
+-- 10. 첨부파일 버킷
+insert into storage.buckets (id,name,public) values ('cms-files','cms-files',true)
+on conflict (id) do nothing;

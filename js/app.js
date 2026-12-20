@@ -430,8 +430,9 @@
     }
     C.sheet({
       title: '로그인',
-      subtitle: '협회 회원 계정으로 로그인',
-      body: '<div class="field"><label for="lgEmail">이메일</label><input class="input" id="lgEmail" type="email" autocomplete="username" placeholder="name@example.com"></div>' +
+      subtitle: '기존 상주 계정 그대로 로그인',
+      body: '<div class="field"><label for="lgClub">클럽 (관리자 이메일 로그인은 비워두세요)</label><select class="input" id="lgClub"><option value="">선택 안 함</option>' + ['임팩트','온누리','유니크','예스','핀플로우','나포리','브루클린','조이','허리케인','볼매','피닉스'].map(function(c){return '<option>'+c+'</option>';}).join('') + '</select></div>' +
+        '<div class="field"><label for="lgEmail">이름 (관리자는 이메일)</label><input class="input" id="lgEmail" autocomplete="username" placeholder="이름 또는 관리자 이메일"></div>' +
         '<div class="field"><label for="lgPw">비밀번호</label><input class="input" id="lgPw" type="password" autocomplete="current-password" placeholder="비밀번호"></div>' +
         '<div id="lgErr" class="note red hidden" style="margin-top:4px"></div>' +
         '<p class="hint">계정은 기존 진우볼링 회원 계정과 같은 Supabase Auth를 사용합니다. 비밀번호를 잊으셨다면 협회 관리자에게 문의해 주세요.</p>',
@@ -442,7 +443,7 @@
         async function submit() {
           var email = document.getElementById('lgEmail').value.trim();
           var pw = document.getElementById('lgPw').value;
-          if (!email || !pw) { err.textContent = '이메일과 비밀번호를 입력해 주세요'; err.classList.remove('hidden'); return; }
+          var club=document.getElementById('lgClub').value; if (club && email.indexOf('@')<0) email=C.clubEmail(club,email); if (!email || !pw) { err.textContent = '이름과 비밀번호를 입력해 주세요'; err.classList.remove('hidden'); return; }
           btn.disabled = true; btn.textContent = '로그인 중…'; err.classList.add('hidden');
           try {
             await C.auth.signIn(email, pw);

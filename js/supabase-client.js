@@ -11,7 +11,7 @@
 
   var CONFIG = {
     // 12/20까지 진우볼링(Gosshek)과 완전 분리 · 12/21 통합 시 false로 전환
-    STANDALONE_PREVIEW: true,
+    STANDALONE_PREVIEW: false,
     SUPABASE_URL: 'https://xcfeppwchecuoemxngkv.supabase.co',
     SUPABASE_ANON_KEY: 'sb_publishable_rvyqDlExZgnxvEyNJm1X9w_AYrB2dpC',
     STORAGE_BUCKET: 'cms-files',
@@ -520,7 +520,7 @@
       var rows = await db.select('profiles', { eq: { id: state.user.id }, limit: 1 });
       state.profile = rows[0] || null;
     } catch (e) { state.profile = null; }
-    if (state.profile && !state.user.name) state.user.name = state.profile.name;
+    if (state.profile) { state.profile.name = state.profile.display_name || state.profile.name; if (!state.user.name) state.user.name = state.profile.name; }
     return state.profile;
   }
   async function signIn(email, password) {
@@ -722,7 +722,7 @@
       return Object.assign({}, b, { config: cfg });
     });
     var tours = seed.cms_tournaments.map(function (t) {
-      return Object.assign({}, t, { id: t.id, created_at: createdAt });
+      return Object.assign({}, t, { id: uid(), created_at: createdAt });
     });
     var site = clone(seed.cms_site_settings[0]);
     site.shortcuts = (site.shortcuts || []).map(function (s) {
@@ -768,6 +768,14 @@
       relTime: relTime, qs: qs, qsa: qsa, lsGet: lsGet, lsSet: lsSet
     },
     db: db,
+    clubEmail: function (club, name) {
+      var slugs = {'온누리':'onnuri','유니크':'unique','예스':'yes','핀플로우':'pinflow','나포리':'napori','브루클린':'brooklyn','조이':'joy','허리케인':'hurricane','임팩트':'impact','피닉스':'phoenix','볼매':'bolmae'};
+      var slug = slugs[club];
+      if (!slug) { var h0=0,t0=String(club||''); for (var i=0;i<t0.length;i++) h0=(h0*31+t0.charCodeAt(i))%99991; slug='club'+h0; }
+      var t=String(name||'').toLowerCase().replace(/\s+/g,''), h=0;
+      for (var j=0;j<t.length;j++) h=(h*131+t.charCodeAt(j))%999983;
+      return 'club-'+slug+'-'+h+'@jinwoo.local';
+    },
     auth: {
       boot: async function () {
         if (state.booted) return state;
