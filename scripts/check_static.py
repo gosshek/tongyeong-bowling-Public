@@ -21,9 +21,9 @@ REQUIRED_IDS = [
     'bottomNav', 'toast', 'sheetRoot',
 ]
 MODULES = ['js/supabase-client.js', 'js/cms-menus.js', 'js/cms-perms.js',
-           'js/cms-boards.js', 'js/cms-home.js', 'js/cms-sangju.js', 'js/app.js']
+           'js/cms-boards.js', 'js/cms-home.js', 'js/cms-sangju.js', 'js/cms-clubs.js', 'js/cms-tournament.js', 'js/app.js']
 EXPECTED_VIEWS = {'home', 'board', 'post', 'tournament', 'sangju', 'adminMenus', 'adminBoards',
-                  'adminPosts', 'adminRoles', 'adminSite', 'adminTournaments', 'adminAudit'}
+                  'adminPosts', 'adminRoles', 'adminClubs', 'adminSite', 'adminTournaments', 'adminAudit'}
 
 fail = 0
 

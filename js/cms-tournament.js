@@ -85,7 +85,7 @@ function ranked(ev) {
   var list = teams(ev).slice();
   list.sort(function (a, b) {
     if (a.calc.entered !== b.calc.entered) return a.calc.entered ? -1 : 1;
-    if (a.calc.entered && b.total !== a.total) return b.calc.total - a.calc.total;
+    if (a.calc.entered && b.calc.total !== a.calc.total) return b.calc.total - a.calc.total;
     if (a.calc.entered) {
       var rule = cfg().tieRule;
       if (rule !== 'shared') {
