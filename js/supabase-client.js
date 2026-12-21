@@ -27,7 +27,7 @@
       tournament_manage: '대회 관리', roster_manage: '참가자 관리', score_input: '점수 입력',
       notice_manage: '공지사항 관리', site_edit: '홈페이지 편집'
     },
-    ROLE_LEGACY_MAP: { admin: 'super_admin', officer: 'assoc_officer', captain: 'captain', member: 'member' }
+    ROLE_LEGACY_MAP: { admin: 'super_admin', super_admin: 'super_admin', assoc_admin: 'assoc_admin', officer: 'assoc_officer', assoc_officer: 'assoc_officer', captain: 'captain', member: 'member', guest: 'guest', '관리자': 'super_admin', '상주임원': 'assoc_officer', '협회임원': 'assoc_officer', '클럽장': 'captain', '일반회원': 'member' }
   };
 
   var state = {
@@ -556,12 +556,22 @@
       return true;
     } catch (e) { state.session = null; state.user = null; saveSession(); return false; }
   }
+  function legacyRoleKey(role) {
+    var k = String(role || '').trim().toLowerCase().replace(/\s+/g, '');
+    return CONFIG.ROLE_LEGACY_MAP[k] || CONFIG.ROLE_LEGACY_MAP[String(role || '').trim()] || 'member';
+  }
   async function loadProfile() {
     if (!state.user) { state.profile = null; return null; }
     try {
-      var rows = await db.select('profiles', { eq: { id: state.user.id }, limit: 1 });
+      // 기존 사이트와 같은 컬럼만 읽는다(select=*는 컬럼 권한에 막힐 수 있음)
+      var rows = await db.select('profiles', { columns: 'id,display_name,club_name,role,perms', eq: { id: state.user.id }, limit: 1 });
       state.profile = rows[0] || null;
-    } catch (e) { state.profile = null; }
+    } catch (e) {
+      try {
+        var rows2 = await db.select('profiles', { columns: 'id,display_name,role', eq: { id: state.user.id }, limit: 1 });
+        state.profile = rows2[0] || null;
+      } catch (e2) { state.profile = null; }
+    }
     if (state.profile) { state.profile.name = state.profile.display_name || state.profile.name; if (!state.user.name) state.user.name = state.profile.name; }
     return state.profile;
   }
@@ -617,7 +627,7 @@
       state.roleKey = 'guest'; state._overrides = {};
     } else {
       var legacy = state.profile && state.profile.role;
-      state.roleKey = CONFIG.ROLE_LEGACY_MAP[legacy] || 'member';
+      state.roleKey = state.profile ? legacyRoleKey(legacy) : 'member';
       state._overrides = {};
       // cms_user_permissions는 비동기 로드(loadUserPermissions)
     }
@@ -629,7 +639,16 @@
       var rows = await db.select('cms_user_permissions', { eq: { user_id: state.user.id }, limit: 1 });
       var row = rows[0];
       if (row) {
-        state.roleKey = row.cms_role || state.roleKey;
+        // 기존 관리자/임원이 기본값 member 행 때문에 강등되지 않게 보호
+        var legacyKey = state.profile ? legacyRoleKey(state.profile.role) : 'member';
+        var rank = { super_admin: 1, assoc_admin: 2, assoc_officer: 3, captain: 4, member: 5, guest: 6 };
+        var cmsKey = row.cms_role || state.roleKey;
+        if ((legacyKey === 'super_admin' || legacyKey === 'assoc_officer') &&
+            (rank[cmsKey] || 5) > (rank[legacyKey] || 5)) {
+          state.roleKey = legacyKey;
+        } else {
+          state.roleKey = cmsKey;
+        }
         state._overrides = row.overrides || {};
       }
     } catch (e) { /* 테이블/정책 없음 → 등급 기본값 사용 */ }
@@ -853,6 +872,7 @@
       roleName: roleName,
       roleKey: function () { return state.roleKey; },
       role: roleByKey,
+      legacyRoleKey: legacyRoleKey,
       isAdmin: isAdmin,
       reload: async function () { await loadLayout(); await loadUserPermissions(); }
     },

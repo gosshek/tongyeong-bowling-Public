@@ -26,7 +26,7 @@
 
   async function loadMembers() {
     var list = [];
-    try { list = await C.db.select('profiles', {}); }
+    try { list = await C.db.select('profiles', { columns: 'id,display_name,club_name,role,perms,created_at' }); }
     catch (e) { list = []; }
     list.forEach(function (m) { m.name = m.display_name || m.name || ''; });
     list.sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ko'); });
@@ -123,7 +123,7 @@
       }
       box.innerHTML = list.map(function (m) {
         var row = permRows.filter(function (p) { return String(p.user_id) === String(m.id); })[0];
-        var roleKey = row ? row.cms_role : (C.CONFIG.ROLE_LEGACY_MAP[m.role] || 'member');
+        var roleKey = row ? row.cms_role : (C.perms.legacyRoleKey(m.role));
         var oc = row && row.overrides ? Object.keys(row.overrides).length : 0;
         return '<div class="menu-row" style="align-items:center">' +
           '<span class="avatar" style="width:38px;height:38px;font-size:15px;background:var(--blue-soft);color:var(--blue)">' + C.util.esc((m.name || '?').slice(0, 1)) + '</span>' +
@@ -142,7 +142,7 @@
           var userId = sel.getAttribute('data-role-select');
           var member = list.filter(function (m) { return String(m.id) === String(userId); })[0];
           var row = permRows.filter(function (p) { return String(p.user_id) === String(userId); })[0];
-          var prevRole = row ? row.cms_role : (C.CONFIG.ROLE_LEGACY_MAP[member && member.role] || 'member');
+          var prevRole = row ? row.cms_role : (C.perms.legacyRoleKey(member && member.role));
           var isSelf = C.state.user && String(C.state.user.id) === String(userId);
           var ok = await C.confirm({
             title: '등급 변경',
@@ -192,7 +192,7 @@
   /* ---------------- 개별 권한 시트 ---------------- */
   function openPermSheet(member, row, onSaved) {
     if (!member) { C.toast('회원을 찾을 수 없습니다'); return; }
-    var roleKey = row ? row.cms_role : (C.CONFIG.ROLE_LEGACY_MAP[member.role] || 'member');
+    var roleKey = row ? row.cms_role : (C.perms.legacyRoleKey(member.role));
     var role = roleByKey(roleKey);
     var overrides = C.util.clone((row && row.overrides) || {});
     var body = '<div class="note gray" style="margin-bottom:14px">' +
