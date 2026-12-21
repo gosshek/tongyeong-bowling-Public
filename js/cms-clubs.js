@@ -8,7 +8,7 @@
       var rows = await C.db.select('cms_clubs', { order: { col: 'sort_order', asc: true } });
       if (rows && rows.length) return rows;
     } catch (e) { /* SQL 02 적용 전: 기본 목록 표시 */ }
-    return DEFAULTS.map(function (n, i) { return { id: 'default-' + i, name: n, sort_order: i + 1, is_active: true, _default: true }; });
+    return DEFAULTS.map(function (n, i) { return { id: 'default-' + i, name: n, sort_order: i + 1, is_visible: true, _default: true }; });
   }
   C.clubs = { load: load, defaults: DEFAULTS.slice() };
 
@@ -22,15 +22,15 @@
       var box = C.util.qs('#clubList', root);
       box.innerHTML = clubs.map(function (c, i) {
         return '<div class="menu-row" style="align-items:center"><span class="avatar" style="width:38px;height:38px;font-size:15px;background:var(--blue-soft);color:var(--blue)">🎳</span>' +
-          '<div class="mgrow"><div class="mt">' + C.util.esc(c.name) + '</div><div class="ms">' + (c.is_active === false ? '숨김' : '사용 중') + (c._default ? ' · 기본 목록(SQL 적용 후 저장)' : '') + '</div></div>' +
+          '<div class="mgrow"><div class="mt">' + C.util.esc(c.name) + '</div><div class="ms">' + (c.is_visible === false ? '숨김' : '사용 중') + (c._default ? ' · 기본 목록(SQL 적용 후 저장)' : '') + '</div></div>' +
           '<div class="acts" style="gap:6px"><button class="btn outline small" data-edit="' + i + '">수정</button>' +
-          '<button class="btn outline small" data-toggle="' + i + '">' + (c.is_active === false ? '보이기' : '숨기기') + '</button>' +
+          '<button class="btn outline small" data-toggle="' + i + '">' + (c.is_visible === false ? '보이기' : '숨기기') + '</button>' +
           '<button class="text-btn danger" data-del="' + i + '">삭제</button></div></div>';
       }).join('') || '<div class="empty">클럽이 없습니다</div>';
       C.util.qsa('[data-edit]', box).forEach(function (b) { b.addEventListener('click', function () { openSheet(clubs[+b.getAttribute('data-edit')]); }); });
       C.util.qsa('[data-toggle]', box).forEach(function (b) { b.addEventListener('click', async function () {
         var c = clubs[+b.getAttribute('data-toggle')];
-        try { await save(c, { is_active: c.is_active === false }); } catch (e) { C.toast('저장 실패: ' + e.message); }
+        try { await save(c, { is_visible: c.is_visible === false }); } catch (e) { C.toast('저장 실패: ' + e.message); }
       }); });
       C.util.qsa('[data-del]', box).forEach(function (b) { b.addEventListener('click', async function () {
         var c = clubs[+b.getAttribute('data-del')];
@@ -64,10 +64,10 @@
             if (!name) { C.toast('클럽 이름을 입력해 주세요'); return; }
             if (clubs.some(function (x) { return x !== c && x.name === name; })) { C.toast('같은 이름의 클럽이 있어요'); return; }
             try {
-              if (isNew) { var made = await C.db.insert('cms_clubs', { name: name, sort_order: clubs.length + 1, is_active: true }); clubs.push(made); }
+              if (isNew) { var made = await C.db.insert('cms_clubs', { name: name, sort_order: clubs.length + 1, is_visible: true }); clubs.push(made); }
               else await save(c, { name: name });
               C.closeSheet(); draw(); C.toast('저장했어요');
-            } catch (e) { C.toast('저장 실패: ' + e.message + ' (SQL 02 적용 확인)'); }
+            } catch (e) { C.toast('저장 실패: ' + e.message + ' (권한 확인)'); }
           });
         } });
       return root2;
