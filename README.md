@@ -24,6 +24,7 @@ js/cms-home.js             홈 화면 편집(제목·로고·배너·바로가�
 js/app.js                  해시 라우터, 헤더·내비게이션, 관리자 대시보드, 로그인
 docs/cms-architecture.md   설계안 (기존 구조 분석 · 테이블 설계 · 개발 단계)
 supabase/01_cms_schema.sql CMS 전용 테이블 + RLS + cms_has_perm() 함수
+supabase/02_cms_clubs_and_board_rls.sql 클럽 표 + 게시판별 읽기/쓰기·숨김 글·메뉴 접근 서버 검증 + 첨부 버킷 정책
 ```
 
 ## 지금 바로 보는 방법
@@ -62,6 +63,7 @@ GitHub Pages에 올리면 `https://gosshek.github.io/tongyeong-bowling/` 로 열
 - **메뉴** `#/admin/menus` : ⠿ 드래그 또는 ▲▼ 순서, 상위 메뉴 선택으로 하위 메뉴, 모바일/PC 노출, 공개/회원/등급 접근, 아이콘 선택
 - **게시판** `#/admin/boards` : 게시판 생성·수정·삭제, 종류(일반/공지/사진/자료실), 분류, 읽기/쓰기 등급, 특정 회원 지정, 댓글·첨부, 생성 시 메뉴 자동 등록
 - **글 관리** `#/admin/posts` : 게시판별 글 목록, 상단 고정, 숨김, 열기
+- **클럽** `#/admin/clubs` : 클럽 추가·수정·숨김·삭제 (기존 회원·명단 기록 보존)
 - **회원·권한** `#/admin/roles` : 등급별 11종 권한 표, 커스텀 등급 추가/삭제, 회원별 등급 지정, 개별 허용/차단
 - **홈 편집** `#/admin/site` : 제목·소개·로고·배너, 공지 노출, 바로가기 편집, 메인 블록 순서·공개·게시판 선택
 - **대회** `#/admin/tournaments` : 대회 생성·수정·삭제, 상태(준비/접수중/마감/종료), 운영 화면 주소 연결
@@ -100,6 +102,6 @@ python3 scripts/smoke_test.py     # 390px 브라우저로 관리자 전체 흐�
 
 - `cms-files` Storage 버킷 생성 후 실제 파일 업로드 확인 (현재는 버킷이 없어도 이름만 저장하고 안내)
 - `cms_*` SQL 적용 후 RLS 정책(특히 `cms_posts` 수정/삭제, `cms_audit_logs` insert) 실제 계정으로 검증
-- `cms_posts`의 읽기 정책이 `using (true)`라 **숨김 글**은 화면에서만 가려집니다. 완전 비공개가 필요하면 `and is_hidden = false` 같은 RLS 보강 SQL을 추가해야 합니다(현재 스키마는 원본 유지).
+- 숨김 글·게시판별 읽기/쓰기·메뉴 접근 서버 검증은 `supabase/02_cms_clubs_and_board_rls.sql` 적용 후 강제됩니다. 적용 전에는 화면에서만 가려집니다.
 - 홈 「접수 현황 / 실시간 순위」 블록은 대회 모듈 데이터 연동 전까지 샘플 값 표시 — 연동 시 `cms_home_blocks.config`만 갱신하면 됨
 - 12/20 진우볼링 상주대회 운영 화면은 `cms_tournaments.config_ref` 링크로 연결(현재 `https://gosshek.github.io/Gosshek/`)

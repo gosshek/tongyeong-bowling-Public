@@ -273,6 +273,7 @@
       cms_tournaments: [
         { id: 'tourn-2027-1', title: '2027 1분기 상주연합대회', season: '2027-1', event_date: '', venue: '진우볼링장', status: 'draft', config_ref: '', config: {}, created_at: iso(90000000) }
       ],
+      cms_clubs: ['임팩트','온누리','유니크','예스','핀플로우','나포리','브루클린','조이','허리케인','볼매','피닉스'].map(function(n,i){return{id:'club-'+(i+1),name:n,sort_order:i+1,is_active:true};}),
       cms_audit_logs: [
         { id: 1, actor_id: null, actor_name: '시스템', action: 'backup_restore', target_type: 'cms', target_id: 'preview', detail: { note: '미리보기 기본 데이터가 준비되었습니다' }, created_at: iso(600000) }
       ],

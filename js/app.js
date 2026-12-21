@@ -24,6 +24,7 @@
     { re: /^\/admin\/boards$/, view: 'adminBoards', admin: true, perm: 'site_edit' },
     { re: /^\/admin\/posts$/, view: 'adminPosts', admin: true, perm: 'site_edit' },
     { re: /^\/admin\/roles$/, view: 'adminRoles', admin: true, perm: 'member_manage' },
+    { re: /^\/admin\/clubs$/, view: 'adminClubs', admin: true, perm: 'member_manage' },
     { re: /^\/admin\/site$/, view: 'adminSite', admin: true, perm: 'site_edit' },
     { re: /^\/admin\/tournaments$/, view: 'adminTournaments', admin: true, perm: 'tournament_manage' },
     { re: /^\/admin\/audit$/, view: 'adminAudit', admin: true, perm: 'member_manage' }
@@ -152,6 +153,7 @@
       { view: 'adminBoards', label: '게시판', href: '#/admin/boards', perm: 'site_edit' },
       { view: 'adminPosts', label: '글 관리', href: '#/admin/posts', perm: 'site_edit' },
       { view: 'adminRoles', label: '회원·권한', href: '#/admin/roles', perm: 'member_manage' },
+      { view: 'adminClubs', label: '클럽', href: '#/admin/clubs', perm: 'member_manage' },
       { view: 'adminSite', label: '홈 편집', href: '#/admin/site', perm: 'site_edit' },
       { view: 'adminTournaments', label: '대회', href: '#/admin/tournaments', perm: 'tournament_manage' },
       { view: 'adminAudit', label: '로그', href: '#/admin/audit', perm: 'member_manage' }
@@ -356,6 +358,7 @@
       { href: '#/admin/boards', icon: '🧩', title: '게시판', sub: '공지 · 일반 · 사진 · 자료실', perm: 'site_edit', key: 'boards' },
       { href: '#/admin/posts', icon: '📝', title: '글 관리', sub: '고정 · 숨김 · 수정 · 삭제', perm: 'site_edit', key: 'posts' },
       { href: '#/admin/roles', icon: '🛡', title: '회원 · 권한', sub: '6등급 + 11종 세부 권한', perm: 'member_manage', key: 'members' },
+      { href: '#/admin/clubs', icon: '🎳', title: '클럽 관리', sub: '클럽 추가 · 수정 · 숨기기', perm: 'member_manage' },
       { href: '#/admin/site', icon: '🎨', title: '홈페이지 편집', sub: '배너 · 바로가기 · 메인 블록', perm: 'site_edit' },
       { href: '#/admin/tournaments', icon: '🏆', title: '대회', sub: '대회 생성 · 운영 화면 연결', perm: 'tournament_manage', key: 'tours' },
       { href: '#/sangju', icon: '🎳', title: '상주대회', sub: '2027 1분기 설정 · 4분기 기록', perm: 'tournament_manage' },
