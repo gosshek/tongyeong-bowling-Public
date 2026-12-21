@@ -701,6 +701,8 @@
     state.blocks = blocks || (state.mode === 'preview' ? pvSelect('cms_home_blocks', { order: { col: 'sort_order', asc: true } }) : []);
     state.tournaments = tours || (state.mode === 'preview' ? pvSelect('cms_tournaments', {}) : []);
     state.roles = (roles && roles.length) ? roles : clone(SEED_ROLES);
+    // 다음 방문 첫 화면부터 같은 제목이 뜨도록 캐시 (제목 깜빡임 방지)
+    if (state.site && state.site.site_title) lsSet('tyba_site_head_v1', JSON.stringify({ t: state.site.site_title, s: state.site.site_subtitle || '' }));
     if (state.mode === 'live' && state.user) mergePerms(); else loadPerms();
     bus.emit('layout');
   }

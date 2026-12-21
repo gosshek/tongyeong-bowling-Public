@@ -7,9 +7,9 @@
 <meta name="description" content="통영시볼링협회 통합 홈페이지 · 대회 접수 · 명단 · 실시간 순위 · 협회 게시판">
 <meta name="theme-color" content="#0f6fb8">
 <link rel="icon" href="data:,">
-<title>통영시볼링협회 · 통합 CMS</title>
+<title>통영볼링</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="css/app.css?v=20261221c">
+<link rel="stylesheet" href="css/app.css?v=20261221d">
 </head>
 <body>
 <div class="app" id="app" data-view="public">
@@ -27,14 +27,18 @@
         <button type="button" class="pill-btn ghost" id="backBtn" aria-label="뒤로" hidden style="padding:0;width:36px;min-height:36px;justify-content:center;font-size:16px">←</button>
         <span class="brand-logo" id="brandLogo" aria-hidden="true">🎳</span>
         <div style="min-width:0">
-          <h1 id="siteTitle">통영시볼링협회</h1>
-          <p class="tagline" id="siteSubtitle">협회 대회 접수 · 명단 · 실시간 순위</p>
+          <h1 id="siteTitle">통영볼링</h1>
+          <p class="tagline" id="siteSubtitle">상주대회</p>
         </div>
       </div>
       <button type="button" class="pill-btn" id="authBtn">로그인</button>
     </div>
     <nav class="pc-nav" id="pcNav" aria-label="주 메뉴"></nav>
   </header>
+  <script>
+  /* 제목 깜빡임 방지: DB 로딩 전에 마지막으로 본 제목을 먼저 그린다 */
+  (function(){try{var c=JSON.parse(localStorage.getItem('tyba_site_head_v1')||'null');if(c&&c.t){document.getElementById('siteTitle').textContent=c.t;document.title=c.t;if(c.s!=null)document.getElementById('siteSubtitle').textContent=c.s;}}catch(e){}})();
+  </script>
 
   <!-- 관리자 탭 -->
   <nav class="admin-tabs" id="adminTabs" aria-label="관리자 메뉴" hidden></nav>
@@ -55,14 +59,14 @@
   <div style="padding:24px;text-align:center;font-family:sans-serif">이 홈페이지는 자바스크립트가 필요합니다. 브라우저 설정에서 자바스크립트를 켜 주세요.</div>
 </noscript>
 
-<script src="js/supabase-client.js?v=20261221c"></script>
-<script src="js/cms-menus.js?v=20261221c"></script>
-<script src="js/cms-perms.js?v=20261221c"></script>
-<script src="js/cms-boards.js?v=20261221c"></script>
-<script src="js/cms-home.js?v=20261221c"></script>
-<script src="js/cms-clubs.js?v=20261221c"></script>
-<script src="js/cms-sangju.js?v=20261221c"></script>
-<script src="js/cms-tournament.js?v=20261221c"></script>
-<script src="js/app.js?v=20261221c"></script>
+<script src="js/supabase-client.js?v=20261221d"></script>
+<script src="js/cms-menus.js?v=20261221d"></script>
+<script src="js/cms-perms.js?v=20261221d"></script>
+<script src="js/cms-boards.js?v=20261221d"></script>
+<script src="js/cms-home.js?v=20261221d"></script>
+<script src="js/cms-clubs.js?v=20261221d"></script>
+<script src="js/cms-sangju.js?v=20261221d"></script>
+<script src="js/cms-tournament.js?v=20261221d"></script>
+<script src="js/app.js?v=20261221d"></script>
 </body>
 </html>

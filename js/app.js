@@ -60,7 +60,8 @@
     var logoEl = document.getElementById('brandLogo');
     var authBtn = document.getElementById('authBtn');
     var backBtn = document.getElementById('backBtn');
-    titleEl.textContent = site.site_title || '통영시볼링협회';
+    titleEl.textContent = site.site_title || '통영볼링';
+    if (site.site_title) document.title = site.site_title;
     subEl.textContent = subtitle || site.site_subtitle || '';
     if (site.logo_url) logoEl.innerHTML = '<img src="' + C.util.esc(site.logo_url) + '" alt="">';
     else logoEl.textContent = '🎳';
